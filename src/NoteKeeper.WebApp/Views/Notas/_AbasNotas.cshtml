@@ -1,0 +1,16 @@
+@model ListagemNotasViewModel
+
+<ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(Model.Arquivadas ? "" : "active")" aria-current="@(Model.Arquivadas ? null : "page")"
+           asp-action="Index">
+            <i class="bi bi-sticky me-1"></i> Ativas
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link @(Model.Arquivadas ? "active" : "")" aria-current="@(Model.Arquivadas ? "page" : null)"
+           asp-action="Arquivadas">
+            <i class="bi bi-archive me-1"></i> Arquivadas
+        </a>
+    </li>
+</ul>

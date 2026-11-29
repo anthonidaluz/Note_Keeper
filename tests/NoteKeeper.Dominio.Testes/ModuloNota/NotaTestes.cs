@@ -146,6 +146,56 @@ public sealed class NotaTestes
     }
 
     [TestMethod]
+    public void Arquivar_deve_marcar_como_arquivada_e_definir_data_de_atualizacao()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+
+        nota.Arquivar();
+
+        Assert.IsTrue(nota.Arquivada);
+        Assert.IsNotNull(nota.DataAtualizacao);
+    }
+
+    [TestMethod]
+    public void Desarquivar_deve_tornar_a_nota_ativa_e_atualizar_a_data()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.Arquivar();
+        DateTime dataArquivamento = nota.DataAtualizacao!.Value;
+        Thread.Sleep(5);
+
+        nota.Desarquivar();
+
+        Assert.IsFalse(nota.Arquivada);
+        Assert.IsGreaterThan(dataArquivamento, nota.DataAtualizacao!.Value);
+    }
+
+    [TestMethod]
+    public void Arquivar_nota_ja_arquivada_nao_deve_alterar_a_data_de_atualizacao()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.Arquivar();
+        DateTime? dataArquivamento = nota.DataAtualizacao;
+        Thread.Sleep(5);
+
+        nota.Arquivar();
+
+        Assert.IsTrue(nota.Arquivada);
+        Assert.AreEqual(dataArquivamento, nota.DataAtualizacao);
+    }
+
+    [TestMethod]
+    public void Desarquivar_nota_ativa_nao_deve_alterar_nada()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+
+        nota.Desarquivar();
+
+        Assert.IsFalse(nota.Arquivada);
+        Assert.IsNull(nota.DataAtualizacao);
+    }
+
+    [TestMethod]
     public void Atualizar_com_lista_vazia_deve_remover_todas_as_categorias()
     {
         Nota nota = new("Reunião", null, Prioridade.Baixa, [new Categoria("Trabalho")]);

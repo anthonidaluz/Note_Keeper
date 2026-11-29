@@ -41,6 +41,22 @@ public class Nota : EntidadeBase
         DataAtualizacao = DateTime.Now;
     }
 
+    /// <summary>
+    /// Tira a nota da listagem padrão (RN08). Não faz nada se ela já estiver arquivada.
+    /// </summary>
+    public void Arquivar()
+    {
+        DefinirArquivamento(true);
+    }
+
+    /// <summary>
+    /// Devolve a nota à listagem padrão (RN08). Não faz nada se ela já estiver ativa.
+    /// </summary>
+    public void Desarquivar()
+    {
+        DefinirArquivamento(false);
+    }
+
     public override List<string> Validar()
     {
         List<string> erros = [];
@@ -65,6 +81,20 @@ public class Nota : EntidadeBase
         }
 
         return erros;
+    }
+
+    /// <summary>
+    /// A mudança de arquivamento conta como atualização (RN09).
+    /// </summary>
+    private void DefinirArquivamento(bool arquivada)
+    {
+        if (Arquivada == arquivada)
+        {
+            return;
+        }
+
+        Arquivada = arquivada;
+        DataAtualizacao = DateTime.Now;
     }
 
     private void DefinirDados(string? titulo, string? descricao, Prioridade prioridade)

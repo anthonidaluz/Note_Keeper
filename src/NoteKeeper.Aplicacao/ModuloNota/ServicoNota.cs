@@ -88,6 +88,16 @@ public class ServicoNota(
         return Resultado.Ok();
     }
 
+    /// <summary>
+    /// Arquiva a nota (RF13). Arquivar uma nota já arquivada não altera nada.
+    /// </summary>
+    public Task<Resultado> ArquivarAsync(Guid id) => AlterarArquivamentoAsync(id, nota => nota.Arquivar());
+
+    /// <summary>
+    /// Desarquiva a nota (RF13). Desarquivar uma nota ativa não altera nada.
+    /// </summary>
+    public Task<Resultado> DesarquivarAsync(Guid id) => AlterarArquivamentoAsync(id, nota => nota.Desarquivar());
+
     public async Task<Resultado<NotaDto>> SelecionarPorIdAsync(Guid id)
     {
         Nota? nota = await repositorioNota.SelecionarPorIdAsync(id);
@@ -109,6 +119,24 @@ public class ServicoNota(
         List<Nota> notas = await repositorioNota.SelecionarAsync(filtro ?? new FiltroNotas());
 
         return Resultado.Ok(notas.Select(NotaDto.De).ToList());
+    }
+
+    private async Task<Resultado> AlterarArquivamentoAsync(Guid id, Action<Nota> alteracao)
+    {
+        Nota? nota = await repositorioNota.SelecionarPorIdAsync(id);
+
+        if (nota is null)
+        {
+            return Resultado.Falha(MensagemNaoEncontrada);
+        }
+
+        alteracao(nota);
+
+        repositorioNota.Editar(nota);
+
+        await unitOfWork.CommitAsync();
+
+        return Resultado.Ok();
     }
 
     /// <summary>

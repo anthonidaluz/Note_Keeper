@@ -12,12 +12,49 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     [HttpGet("")]
     public async Task<IActionResult> Index([FromQuery] ListagemNotasViewModel viewModel)
     {
-        Resultado<List<NotaDto>> resultado = await servicoNota.SelecionarAsync(viewModel.ParaFiltro());
+        viewModel.Arquivadas = false;
 
-        viewModel.Notas = resultado.Valor ?? [];
-        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
+        return View(await CarregarListagemAsync(viewModel));
+    }
 
-        return View(viewModel);
+    [HttpGet("arquivadas")]
+    public async Task<IActionResult> Arquivadas([FromQuery] ListagemNotasViewModel viewModel)
+    {
+        viewModel.Arquivadas = true;
+
+        return View(await CarregarListagemAsync(viewModel));
+    }
+
+    [HttpPost("arquivar/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Arquivar(Guid id, string? urlRetorno)
+    {
+        Resultado resultado = await servicoNota.ArquivarAsync(id);
+
+        if (!resultado.Sucesso)
+        {
+            return RedirecionarComErro(resultado);
+        }
+
+        TempData["Sucesso"] = "Nota arquivada. Ela continua disponível em \"Arquivadas\".";
+
+        return RedirecionarPara(urlRetorno, id);
+    }
+
+    [HttpPost("desarquivar/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Desarquivar(Guid id, string? urlRetorno)
+    {
+        Resultado resultado = await servicoNota.DesarquivarAsync(id);
+
+        if (!resultado.Sucesso)
+        {
+            return RedirecionarComErro(resultado);
+        }
+
+        TempData["Sucesso"] = "Nota desarquivada. Ela voltou para a listagem de notas.";
+
+        return RedirecionarPara(urlRetorno, id);
     }
 
     [HttpGet("detalhes/{id:guid}")]
@@ -148,6 +185,30 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
         TempData["Sucesso"] = "Nota excluída com sucesso.";
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task<ListagemNotasViewModel> CarregarListagemAsync(ListagemNotasViewModel viewModel)
+    {
+        Resultado<List<NotaDto>> resultado = await servicoNota.SelecionarAsync(viewModel.ParaFiltro());
+
+        viewModel.Notas = resultado.Valor ?? [];
+        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
+
+        return viewModel;
+    }
+
+    /// <summary>
+    /// Volta para a página de origem (mantendo filtros) se for uma URL local; senão, para os detalhes.
+    /// Evita open redirect com <see cref="IUrlHelper.IsLocalUrl"/>.
+    /// </summary>
+    private IActionResult RedirecionarPara(string? urlRetorno, Guid id)
+    {
+        if (!string.IsNullOrEmpty(urlRetorno) && Url.IsLocalUrl(urlRetorno))
+        {
+            return LocalRedirect(urlRetorno);
+        }
+
+        return RedirectToAction(nameof(Detalhes), new { id });
     }
 
     private static DadosNotaDto ParaDados(FormularioNotaViewModel viewModel) => new(

@@ -133,6 +133,45 @@ public sealed class FiltroNotasTestes
         Assert.IsEmpty(resultado);
     }
 
+    [TestMethod]
+    public void Filtro_padrao_nao_deve_trazer_notas_arquivadas()
+    {
+        relatorio.Arquivar();
+
+        List<Nota> resultado = Aplicar(new FiltroNotas());
+
+        CollectionAssert.AreEqual(new[] { viagem, ideia, mercado }, resultado);
+    }
+
+    [TestMethod]
+    public void Filtro_de_arquivadas_deve_trazer_so_as_arquivadas()
+    {
+        relatorio.Arquivar();
+        mercado.Arquivar();
+
+        List<Nota> resultado = Aplicar(new FiltroNotas { Arquivadas = true });
+
+        CollectionAssert.AreEqual(new[] { relatorio, mercado }, resultado);
+    }
+
+    [TestMethod]
+    public void Arquivadas_devem_aceitar_busca_categoria_e_ordenacao()
+    {
+        relatorio.Arquivar();
+        viagem.Arquivar();
+        mercado.Arquivar();
+
+        List<Nota> resultado = Aplicar(new FiltroNotas
+        {
+            Arquivadas = true,
+            CategoriaId = trabalho.Id,
+            Busca = "relatório",
+            Ordenacao = OrdenacaoNotas.MaisAntigas
+        });
+
+        CollectionAssert.AreEqual(new[] { relatorio, viagem }, resultado);
+    }
+
     private List<Nota> Aplicar(FiltroNotas filtro) => filtro.Aplicar(notas.AsQueryable()).ToList();
 
     private static Nota CriarNota(string titulo, string? descricao, Prioridade prioridade, params Categoria[] categorias)

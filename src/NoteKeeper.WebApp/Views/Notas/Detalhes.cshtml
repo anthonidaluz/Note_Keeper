@@ -2,11 +2,27 @@
 
 @{
     ViewData["Title"] = Model.Titulo;
+    ViewData["ComTexto"] = true;
 }
 
 <div class="row justify-content-center">
     <div class="col-md-10 col-lg-8">
-        <a class="btn btn-link px-0 mb-2" asp-action="Index"><i class="bi bi-arrow-left me-1"></i> Voltar para as notas</a>
+        @if (Model.Arquivada)
+        {
+            <a class="btn btn-link px-0 mb-2" asp-action="Arquivadas"><i class="bi bi-arrow-left me-1"></i> Voltar para as arquivadas</a>
+        }
+        else
+        {
+            <a class="btn btn-link px-0 mb-2" asp-action="Index"><i class="bi bi-arrow-left me-1"></i> Voltar para as notas</a>
+        }
+
+        @if (Model.Arquivada)
+        {
+            <div class="alert alert-secondary d-flex align-items-center gap-2" role="status">
+                <i class="bi bi-archive"></i>
+                <span>Esta nota está arquivada e não aparece na listagem principal.</span>
+            </div>
+        }
 
         <div class="card shadow-sm">
             <div class="card-body">
@@ -28,6 +44,9 @@
                     <dt class="col-sm-3">Categorias</dt>
                     <dd class="col-sm-9"><partial name="_BadgesCategorias" model="Model.Categorias" /></dd>
 
+                    <dt class="col-sm-3">Situação</dt>
+                    <dd class="col-sm-9">@(Model.Arquivada ? "Arquivada" : "Ativa")</dd>
+
                     <dt class="col-sm-3">Criada em</dt>
                     <dd class="col-sm-9">@Model.DataCriacao.ToString("dd/MM/yyyy HH:mm")</dd>
 
@@ -35,7 +54,8 @@
                     <dd class="col-sm-9 mb-0">@(Model.DataAtualizacao?.ToString("dd/MM/yyyy HH:mm") ?? "—")</dd>
                 </dl>
             </div>
-            <div class="card-footer bg-transparent d-flex gap-2">
+            <div class="card-footer bg-transparent d-flex flex-wrap gap-2">
+                <partial name="_BotaoArquivamento" model="Model" />
                 <a class="btn btn-outline-secondary" asp-action="Editar" asp-route-id="@Model.Id">
                     <i class="bi bi-pencil me-1"></i> Editar
                 </a>
