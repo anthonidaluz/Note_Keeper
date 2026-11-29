@@ -179,7 +179,7 @@ public sealed class ServicoNotaTestes
     }
 
     [TestMethod]
-    public async Task SelecionarTodos_deve_ordenar_por_prioridade_e_depois_pela_mais_recente()
+    public async Task Selecionar_sem_filtro_deve_ordenar_por_prioridade_e_depois_pela_mais_recente()
     {
         Nota baixa = new("Baixa", null, Prioridade.Baixa);
         Nota altaAntiga = new("Alta antiga", null, Prioridade.Alta);
@@ -188,10 +188,34 @@ public sealed class ServicoNotaTestes
         Nota altaRecente = new("Alta recente", null, Prioridade.Alta);
         repositorioNota.Registros.AddRange([baixa, altaAntiga, media, altaRecente]);
 
-        Resultado<List<NotaDto>> resultado = await servico.SelecionarTodosAsync();
+        Resultado<List<NotaDto>> resultado = await servico.SelecionarAsync();
 
         CollectionAssert.AreEqual(
             new[] { "Alta recente", "Alta antiga", "Média", "Baixa" },
+            resultado.Valor!.Select(n => n.Titulo).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Selecionar_deve_aplicar_filtro_de_categoria_busca_e_ordenacao()
+    {
+        repositorioNota.Registros.Add(new Nota("Reunião de equipe", null, Prioridade.Alta, [trabalho]));
+        Thread.Sleep(5);
+        repositorioNota.Registros.Add(new Nota("Reunião com cliente", null, Prioridade.Baixa, [trabalho]));
+        repositorioNota.Registros.Add(new Nota("Reunião de condomínio", null, Prioridade.Alta, [pessoal]));
+        repositorioNota.Registros.Add(new Nota("Relatório", null, Prioridade.Media, [trabalho]));
+
+        FiltroNotas filtro = new()
+        {
+            CategoriaId = trabalho.Id,
+            Busca = "reunião",
+            Ordenacao = OrdenacaoNotas.MaisRecentes
+        };
+
+        Resultado<List<NotaDto>> resultado = await servico.SelecionarAsync(filtro);
+
+        Assert.IsTrue(resultado.Sucesso);
+        CollectionAssert.AreEqual(
+            new[] { "Reunião com cliente", "Reunião de equipe" },
             resultado.Valor!.Select(n => n.Titulo).ToArray());
     }
 }

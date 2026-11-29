@@ -22,4 +22,13 @@ public class RepositorioNotaEmOrm(NoteKeeperDbContext contexto)
             .AsSplitQuery()
             .ToListAsync();
     }
+
+    public async Task<List<Nota>> SelecionarAsync(FiltroNotas filtro)
+    {
+        IQueryable<Nota> consulta = registros
+            .Include(n => n.Categorias)
+            .AsSplitQuery();
+
+        return await filtro.Aplicar(consulta).ToListAsync();
+    }
 }
