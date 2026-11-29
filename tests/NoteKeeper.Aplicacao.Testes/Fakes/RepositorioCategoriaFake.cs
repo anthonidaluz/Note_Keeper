@@ -6,6 +6,11 @@ internal sealed class RepositorioCategoriaFake : IRepositorioCategoria
 {
     public List<Categoria> Registros { get; } = [];
 
+    /// <summary>
+    /// Quantidade de notas por categoria que o fake deve informar.
+    /// </summary>
+    public Dictionary<Guid, int> QuantidadesNotas { get; } = [];
+
     public void Cadastrar(Categoria registro) => Registros.Add(registro);
 
     public void Editar(Categoria registro) { }
@@ -29,5 +34,17 @@ internal sealed class RepositorioCategoriaFake : IRepositorioCategoria
             && c.Id != idIgnorado);
 
         return Task.FromResult(existe);
+    }
+
+    public Task<List<Categoria>> SelecionarPorIdsAsync(IEnumerable<Guid> ids)
+    {
+        HashSet<Guid> conjunto = ids.ToHashSet();
+
+        return Task.FromResult(Registros.Where(c => conjunto.Contains(c.Id)).ToList());
+    }
+
+    public Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync()
+    {
+        return Task.FromResult(new Dictionary<Guid, int>(QuantidadesNotas));
     }
 }

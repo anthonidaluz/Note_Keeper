@@ -6,10 +6,12 @@ namespace NoteKeeper.Infraestrutura.Compartilhado;
 
 public abstract class RepositorioBaseEmOrm<T> : IRepositorio<T> where T : EntidadeBase
 {
+    protected readonly NoteKeeperDbContext contexto;
     protected readonly DbSet<T> registros;
 
     protected RepositorioBaseEmOrm(NoteKeeperDbContext contexto)
     {
+        this.contexto = contexto;
         registros = contexto.Set<T>();
     }
 
@@ -18,9 +20,15 @@ public abstract class RepositorioBaseEmOrm<T> : IRepositorio<T> where T : Entida
         registros.Add(registro);
     }
 
+    /// <summary>
+    /// Entidades já rastreadas têm as alterações detectadas pelo ChangeTracker; só anexa as desconectadas.
+    /// </summary>
     public void Editar(T registro)
     {
-        registros.Update(registro);
+        if (contexto.Entry(registro).State == EntityState.Detached)
+        {
+            registros.Update(registro);
+        }
     }
 
     public void Excluir(T registro)

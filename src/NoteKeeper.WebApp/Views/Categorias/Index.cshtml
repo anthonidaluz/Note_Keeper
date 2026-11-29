@@ -25,6 +25,7 @@ else
             <thead>
                 <tr>
                     <th>Título</th>
+                    <th class="text-center">Notas</th>
                     <th class="text-end">Ações</th>
                 </tr>
             </thead>
@@ -33,6 +34,9 @@ else
                 {
                     <tr>
                         <td>@categoria.Titulo</td>
+                        <td class="text-center">
+                            <span class="badge rounded-pill text-bg-light border">@categoria.QuantidadeNotas</span>
+                        </td>
                         <td class="text-end">
                             <a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@categoria.Id"
                                title="Editar" aria-label="Editar @categoria.Titulo">

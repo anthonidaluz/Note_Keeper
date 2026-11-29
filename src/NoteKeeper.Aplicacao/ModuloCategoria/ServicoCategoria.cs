@@ -79,16 +79,20 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
             return Resultado.Falha<CategoriaDto>(MensagemNaoEncontrada);
         }
 
-        return Resultado.Ok(CategoriaDto.De(categoria));
+        Dictionary<Guid, int> quantidades = await repositorioCategoria.ContarNotasPorCategoriaAsync();
+
+        return Resultado.Ok(CategoriaDto.De(categoria, quantidades.GetValueOrDefault(categoria.Id)));
     }
 
     public async Task<Resultado<List<CategoriaDto>>> SelecionarTodosAsync()
     {
         List<Categoria> categorias = await repositorioCategoria.SelecionarTodosAsync();
 
+        Dictionary<Guid, int> quantidades = await repositorioCategoria.ContarNotasPorCategoriaAsync();
+
         List<CategoriaDto> dtos = categorias
             .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
-            .Select(CategoriaDto.De)
+            .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id)))
             .ToList();
 
         return Resultado.Ok(dtos);

@@ -1,4 +1,5 @@
 using NoteKeeper.Dominio.Compartilhado;
+using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.Dominio.ModuloCategoria;
 
@@ -8,6 +9,8 @@ public class Categoria : EntidadeBase
     public const int TamanhoMaximoTitulo = 50;
 
     public string Titulo { get; private set; } = string.Empty;
+
+    public List<Nota> Notas { get; private set; } = [];
 
     protected Categoria() { }
 

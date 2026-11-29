@@ -1,0 +1,157 @@
+using NoteKeeper.Dominio.ModuloCategoria;
+using NoteKeeper.Dominio.ModuloNota;
+
+namespace NoteKeeper.Dominio.Testes.ModuloNota;
+
+[TestClass]
+public sealed class NotaTestes
+{
+    [TestMethod]
+    public void Deve_ser_valida_com_dados_corretos()
+    {
+        Nota nota = new("Reunião", "Pauta da semana", Prioridade.Alta);
+
+        Assert.IsEmpty(nota.Validar());
+    }
+
+    [TestMethod]
+    public void Deve_iniciar_nao_arquivada_com_data_de_criacao_e_sem_data_de_atualizacao()
+    {
+        DateTime antes = DateTime.Now;
+
+        Nota nota = new("Reunião", null, Prioridade.Media);
+
+        Assert.IsFalse(nota.Arquivada);
+        Assert.IsGreaterThanOrEqualTo(antes, nota.DataCriacao);
+        Assert.IsNull(nota.DataAtualizacao);
+        Assert.IsEmpty(nota.Categorias);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    [DataRow(null)]
+    public void Deve_exigir_titulo(string? titulo)
+    {
+        Nota nota = new(titulo!, null, Prioridade.Baixa);
+
+        List<string> erros = nota.Validar();
+
+        Assert.HasCount(1, erros);
+        Assert.AreEqual("O título é obrigatório.", erros[0]);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(Nota.TamanhoMaximoTitulo + 1)]
+    public void Deve_rejeitar_titulo_fora_dos_limites(int tamanho)
+    {
+        Nota nota = new(new string('a', tamanho), null, Prioridade.Baixa);
+
+        Assert.HasCount(1, nota.Validar());
+    }
+
+    [TestMethod]
+    [DataRow(Nota.TamanhoMinimoTitulo)]
+    [DataRow(Nota.TamanhoMaximoTitulo)]
+    public void Deve_aceitar_titulo_nos_limites(int tamanho)
+    {
+        Nota nota = new(new string('a', tamanho), null, Prioridade.Baixa);
+
+        Assert.IsEmpty(nota.Validar());
+    }
+
+    [TestMethod]
+    public void Deve_aceitar_descricao_no_limite()
+    {
+        Nota nota = new("Reunião", new string('a', Nota.TamanhoMaximoDescricao), Prioridade.Baixa);
+
+        Assert.IsEmpty(nota.Validar());
+    }
+
+    [TestMethod]
+    public void Deve_rejeitar_descricao_maior_que_o_maximo()
+    {
+        Nota nota = new("Reunião", new string('a', Nota.TamanhoMaximoDescricao + 1), Prioridade.Baixa);
+
+        Assert.HasCount(1, nota.Validar());
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Deve_tratar_descricao_em_branco_como_vazia(string descricao)
+    {
+        Nota nota = new("Reunião", descricao, Prioridade.Baixa);
+
+        Assert.IsNull(nota.Descricao);
+    }
+
+    [TestMethod]
+    public void Deve_remover_espacos_nas_pontas_do_titulo_e_da_descricao()
+    {
+        Nota nota = new("  Reunião  ", "  Pauta  ", Prioridade.Baixa);
+
+        Assert.AreEqual("Reunião", nota.Titulo);
+        Assert.AreEqual("Pauta", nota.Descricao);
+    }
+
+    [TestMethod]
+    public void Deve_rejeitar_prioridade_invalida()
+    {
+        Nota nota = new("Reunião", null, (Prioridade)99);
+
+        Assert.HasCount(1, nota.Validar());
+    }
+
+    [TestMethod]
+    public void Nao_deve_repetir_categorias()
+    {
+        Categoria trabalho = new("Trabalho");
+
+        Nota nota = new("Reunião", null, Prioridade.Alta, [trabalho, trabalho]);
+
+        Assert.HasCount(1, nota.Categorias);
+    }
+
+    [TestMethod]
+    public void Atualizar_deve_alterar_dados_e_definir_data_de_atualizacao()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        DateTime dataCriacao = nota.DataCriacao;
+
+        nota.Atualizar("Reunião geral", "Nova pauta", Prioridade.Alta, []);
+
+        Assert.AreEqual("Reunião geral", nota.Titulo);
+        Assert.AreEqual("Nova pauta", nota.Descricao);
+        Assert.AreEqual(Prioridade.Alta, nota.Prioridade);
+        Assert.AreEqual(dataCriacao, nota.DataCriacao);
+        Assert.IsNotNull(nota.DataAtualizacao);
+        Assert.IsGreaterThanOrEqualTo(dataCriacao, nota.DataAtualizacao.Value);
+    }
+
+    [TestMethod]
+    public void Atualizar_deve_sincronizar_categorias_mantendo_as_que_continuam()
+    {
+        Categoria trabalho = new("Trabalho");
+        Categoria pessoal = new("Pessoal");
+        Categoria estudos = new("Estudos");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [trabalho, pessoal]);
+        List<Categoria> listaOriginal = nota.Categorias;
+
+        nota.Atualizar("Reunião", null, Prioridade.Baixa, [pessoal, estudos]);
+
+        CollectionAssert.AreEquivalent(new[] { pessoal, estudos }, nota.Categorias);
+        Assert.AreSame(listaOriginal, nota.Categorias);
+    }
+
+    [TestMethod]
+    public void Atualizar_com_lista_vazia_deve_remover_todas_as_categorias()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [new Categoria("Trabalho")]);
+
+        nota.Atualizar("Reunião", null, Prioridade.Baixa, []);
+
+        Assert.IsEmpty(nota.Categorias);
+    }
+}

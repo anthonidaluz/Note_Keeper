@@ -1,0 +1,93 @@
+using NoteKeeper.Dominio.Compartilhado;
+using NoteKeeper.Dominio.ModuloCategoria;
+
+namespace NoteKeeper.Dominio.ModuloNota;
+
+public class Nota : EntidadeBase
+{
+    public const int TamanhoMinimoTitulo = 2;
+    public const int TamanhoMaximoTitulo = 100;
+    public const int TamanhoMaximoDescricao = 1000;
+
+    public string Titulo { get; private set; } = string.Empty;
+
+    public string? Descricao { get; private set; }
+
+    public Prioridade Prioridade { get; private set; }
+
+    public bool Arquivada { get; private set; }
+
+    public DateTime DataCriacao { get; private set; }
+
+    public DateTime? DataAtualizacao { get; private set; }
+
+    public List<Categoria> Categorias { get; private set; } = [];
+
+    protected Nota() { }
+
+    public Nota(string titulo, string? descricao, Prioridade prioridade, IEnumerable<Categoria>? categorias = null)
+    {
+        DefinirDados(titulo, descricao, prioridade);
+        DefinirCategorias(categorias ?? []);
+
+        DataCriacao = DateTime.Now;
+    }
+
+    public void Atualizar(string titulo, string? descricao, Prioridade prioridade, IEnumerable<Categoria> categorias)
+    {
+        DefinirDados(titulo, descricao, prioridade);
+        DefinirCategorias(categorias);
+
+        DataAtualizacao = DateTime.Now;
+    }
+
+    public override List<string> Validar()
+    {
+        List<string> erros = [];
+
+        if (string.IsNullOrWhiteSpace(Titulo))
+        {
+            erros.Add("O título é obrigatório.");
+        }
+        else if (Titulo.Length is < TamanhoMinimoTitulo or > TamanhoMaximoTitulo)
+        {
+            erros.Add($"O título deve ter entre {TamanhoMinimoTitulo} e {TamanhoMaximoTitulo} caracteres.");
+        }
+
+        if (Descricao?.Length > TamanhoMaximoDescricao)
+        {
+            erros.Add($"A descrição deve ter no máximo {TamanhoMaximoDescricao} caracteres.");
+        }
+
+        if (!Enum.IsDefined(Prioridade))
+        {
+            erros.Add("A prioridade informada é inválida.");
+        }
+
+        return erros;
+    }
+
+    private void DefinirDados(string? titulo, string? descricao, Prioridade prioridade)
+    {
+        Titulo = titulo?.Trim() ?? string.Empty;
+        Descricao = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim();
+        Prioridade = prioridade;
+    }
+
+    /// <summary>
+    /// Sincroniza a lista atual com a nova seleção, sem repetir categorias (RN05).
+    /// Altera a lista no lugar para que o EF Core detecte só os vínculos adicionados/removidos.
+    /// </summary>
+    private void DefinirCategorias(IEnumerable<Categoria> categorias)
+    {
+        List<Categoria> novas = categorias.DistinctBy(c => c.Id).ToList();
+
+        HashSet<Guid> idsNovos = novas.Select(c => c.Id).ToHashSet();
+
+        Categorias.RemoveAll(c => !idsNovos.Contains(c.Id));
+
+        HashSet<Guid> idsAtuais = Categorias.Select(c => c.Id).ToHashSet();
+
+        Categorias.AddRange(novas.Where(c => !idsAtuais.Contains(c.Id)));
+    }
+}
