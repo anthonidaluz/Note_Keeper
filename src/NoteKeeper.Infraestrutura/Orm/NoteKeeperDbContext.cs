@@ -1,11 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using NoteKeeper.Dominio.Compartilhado;
+using NoteKeeper.Dominio.ModuloCategoria;
 
 namespace NoteKeeper.Infraestrutura.Orm;
 
 public class NoteKeeperDbContext(DbContextOptions<NoteKeeperDbContext> options)
     : DbContext(options), IUnitOfWork
 {
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(NoteKeeperDbContext).Assembly);
