@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NoteKeeper.Dominio.Compartilhado;
+using NoteKeeper.Dominio.ModuloCategoria;
+using NoteKeeper.Infraestrutura.ModuloCategoria;
 using NoteKeeper.Infraestrutura.Orm;
 
 namespace NoteKeeper.Infraestrutura;
@@ -18,6 +20,8 @@ public static class DependencyInjection
         services.AddDbContext<NoteKeeperDbContext>(options => options.UseSqlServer(connectionString));
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<NoteKeeperDbContext>());
+
+        services.AddScoped<IRepositorioCategoria, RepositorioCategoriaEmOrm>();
 
         return services;
     }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using NoteKeeper.Aplicacao.ModuloCategoria;
 
 namespace NoteKeeper.Aplicacao;
 
@@ -6,7 +7,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddCamadaAplicacao(this IServiceCollection services)
     {
-        // Serviços de aplicação serão registrados aqui a partir da Fase 1.
+        services.AddScoped<ServicoCategoria>();
+
         return services;
     }
 }
