@@ -16,4 +16,20 @@ public class RepositorioCategoriaEmOrm(NoteKeeperDbContext contexto)
             c.Titulo.ToUpper() == tituloNormalizado
             && (idIgnorado == null || c.Id != idIgnorado));
     }
+
+    public async Task<List<Categoria>> SelecionarPorIdsAsync(IEnumerable<Guid> ids)
+    {
+        List<Guid> listaIds = ids.ToList();
+
+        return await registros
+            .Where(c => listaIds.Contains(c.Id))
+            .ToListAsync();
+    }
+
+    public async Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync()
+    {
+        return await registros
+            .Select(c => new { c.Id, Quantidade = c.Notas.Count })
+            .ToDictionaryAsync(x => x.Id, x => x.Quantidade);
+    }
 }

@@ -129,15 +129,30 @@ public sealed class ServicoCategoriaTestes
     }
 
     [TestMethod]
-    public async Task SelecionarPorId_deve_retornar_categoria()
+    public async Task SelecionarPorId_deve_retornar_categoria_com_quantidade_de_notas()
     {
         Categoria categoria = new("Trabalho");
         repositorio.Registros.Add(categoria);
+        repositorio.QuantidadesNotas[categoria.Id] = 3;
 
         Resultado<CategoriaDto> resultado = await servico.SelecionarPorIdAsync(categoria.Id);
 
         Assert.IsTrue(resultado.Sucesso);
-        Assert.AreEqual(new CategoriaDto(categoria.Id, "Trabalho"), resultado.Valor);
+        Assert.AreEqual(new CategoriaDto(categoria.Id, "Trabalho", 3), resultado.Valor);
+    }
+
+    [TestMethod]
+    public async Task SelecionarTodos_deve_informar_quantidade_de_notas_de_cada_categoria()
+    {
+        Categoria comNotas = new("Trabalho");
+        Categoria semNotas = new("Pessoal");
+        repositorio.Registros.AddRange([comNotas, semNotas]);
+        repositorio.QuantidadesNotas[comNotas.Id] = 2;
+
+        Resultado<List<CategoriaDto>> resultado = await servico.SelecionarTodosAsync();
+
+        Assert.AreEqual(2, resultado.Valor!.Single(c => c.Id == comNotas.Id).QuantidadeNotas);
+        Assert.AreEqual(0, resultado.Valor!.Single(c => c.Id == semNotas.Id).QuantidadeNotas);
     }
 
     [TestMethod]

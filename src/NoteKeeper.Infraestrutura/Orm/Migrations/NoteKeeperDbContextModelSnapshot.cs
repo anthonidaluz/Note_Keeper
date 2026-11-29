@@ -22,6 +22,21 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("NotaCategoria", b =>
+                {
+                    b.Property<Guid>("NotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("NotaId", "CategoriaId");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.ToTable("NotaCategoria", (string)null);
+                });
+
             modelBuilder.Entity("NoteKeeper.Dominio.ModuloCategoria.Categoria", b =>
                 {
                     b.Property<Guid>("Id")
@@ -38,6 +53,52 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                         .IsUnique();
 
                     b.ToTable("Categorias", (string)null);
+                });
+
+            modelBuilder.Entity("NoteKeeper.Dominio.ModuloNota.Nota", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Arquivada")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Prioridade")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Notas", (string)null);
+                });
+
+            modelBuilder.Entity("NotaCategoria", b =>
+                {
+                    b.HasOne("NoteKeeper.Dominio.ModuloCategoria.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NoteKeeper.Dominio.ModuloNota.Nota", null)
+                        .WithMany()
+                        .HasForeignKey("NotaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
