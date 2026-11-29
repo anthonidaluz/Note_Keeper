@@ -101,21 +101,14 @@ public class ServicoNota(
     }
 
     /// <summary>
-    /// Lista as notas não arquivadas, da prioridade mais alta para a mais baixa e,
-    /// no empate, da mais recente para a mais antiga (RF09, ordenação padrão do RF12).
+    /// Lista as notas que atendem ao filtro (RF09–RF12). Sem filtro, traz as notas ativas
+    /// da prioridade mais alta para a mais baixa e, no empate, da mais recente para a mais antiga.
     /// </summary>
-    public async Task<Resultado<List<NotaDto>>> SelecionarTodosAsync()
+    public async Task<Resultado<List<NotaDto>>> SelecionarAsync(FiltroNotas? filtro = null)
     {
-        List<Nota> notas = await repositorioNota.SelecionarTodosAsync();
+        List<Nota> notas = await repositorioNota.SelecionarAsync(filtro ?? new FiltroNotas());
 
-        List<NotaDto> dtos = notas
-            .Where(n => !n.Arquivada)
-            .OrderByDescending(n => n.Prioridade)
-            .ThenByDescending(n => n.DataCriacao)
-            .Select(NotaDto.De)
-            .ToList();
-
-        return Resultado.Ok(dtos);
+        return Resultado.Ok(notas.Select(NotaDto.De).ToList());
     }
 
     /// <summary>

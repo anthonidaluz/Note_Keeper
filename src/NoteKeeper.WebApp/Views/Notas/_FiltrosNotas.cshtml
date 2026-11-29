@@ -1,0 +1,52 @@
+@model ListagemNotasViewModel
+
+@*
+    Barra de filtros (RF10–RF12). O formulário usa GET e não define action,
+    então envia para a própria página: serve para a listagem principal e para a de arquivadas.
+*@
+<form method="get" class="card card-body bg-body-tertiary border-0 mb-3" role="search" data-envio-automatico>
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-5">
+            <label for="busca" class="form-label small text-muted mb-1">Buscar</label>
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="search" class="form-control" id="busca" name="busca" value="@Model.Busca"
+                       maxlength="@ListagemNotasViewModel.TamanhoMaximoBusca" placeholder="Título ou descrição" />
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <label for="categoria" class="form-label small text-muted mb-1">Categoria</label>
+            <select class="form-select" id="categoria" name="categoria">
+                <option value="" selected="@string.IsNullOrEmpty(Model.Categoria)">Todas</option>
+                <option value="@ListagemNotasViewModel.ValorSemCategoria"
+                        selected="@(Model.ParaFiltro().SemCategoria)">Sem categoria</option>
+                @foreach (CategoriaDto categoria in Model.CategoriasDisponiveis)
+                {
+                    <option value="@categoria.Id" selected="@(Model.ParaFiltro().CategoriaId == categoria.Id)">@categoria.Titulo</option>
+                }
+            </select>
+        </div>
+
+        <div class="col-6 col-md-2">
+            <label for="ordenacao" class="form-label small text-muted mb-1">Ordenar por</label>
+            <select class="form-select" id="ordenacao" name="ordenacao">
+                <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Prioridade</option>
+                <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
+                <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+            </select>
+        </div>
+
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">
+                <i class="bi bi-funnel me-1"></i> Filtrar
+            </button>
+            @if (Model.PossuiFiltroAtivo || Model.Ordenacao != OrdenacaoNotas.Prioridade)
+            {
+                <a class="btn btn-outline-secondary" href="?" title="Limpar filtros" aria-label="Limpar filtros">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            }
+        </div>
+    </div>
+</form>

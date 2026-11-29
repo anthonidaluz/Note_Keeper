@@ -10,11 +10,14 @@ namespace NoteKeeper.WebApp.Controllers;
 public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCategoria) : Controller
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromQuery] ListagemNotasViewModel viewModel)
     {
-        Resultado<List<NotaDto>> resultado = await servicoNota.SelecionarTodosAsync();
+        Resultado<List<NotaDto>> resultado = await servicoNota.SelecionarAsync(viewModel.ParaFiltro());
 
-        return View(resultado.Valor ?? []);
+        viewModel.Notas = resultado.Valor ?? [];
+        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
+
+        return View(viewModel);
     }
 
     [HttpGet("detalhes/{id:guid}")]

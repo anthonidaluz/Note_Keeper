@@ -21,4 +21,12 @@ internal sealed class RepositorioNotaFake : IRepositorioNota
     {
         return Task.FromResult(Registros.ToList());
     }
+
+    /// <summary>
+    /// Usa o mesmo <see cref="FiltroNotas.Aplicar"/> do repositório real, sobre a lista em memória.
+    /// </summary>
+    public Task<List<Nota>> SelecionarAsync(FiltroNotas filtro)
+    {
+        return Task.FromResult(filtro.Aplicar(Registros.AsQueryable()).ToList());
+    }
 }
