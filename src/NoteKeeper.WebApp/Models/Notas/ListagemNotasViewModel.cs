@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using NoteKeeper.Aplicacao.ModuloCategoria;
 using NoteKeeper.Aplicacao.ModuloNota;
 using NoteKeeper.Dominio.ModuloNota;
@@ -23,6 +24,12 @@ public class ListagemNotasViewModel
 
     public OrdenacaoNotas Ordenacao { get; set; } = OrdenacaoNotas.Prioridade;
 
+    /// <summary>
+    /// Definido pela action (listagem principal ou "Arquivadas"), nunca pela query string (RN08).
+    /// </summary>
+    [BindNever]
+    public bool Arquivadas { get; set; }
+
     public List<NotaDto> Notas { get; set; } = [];
 
     public List<CategoriaDto> CategoriasDisponiveis { get; set; } = [];
@@ -41,7 +48,7 @@ public class ListagemNotasViewModel
         }
     }
 
-    public FiltroNotas ParaFiltro(bool arquivadas = false)
+    public FiltroNotas ParaFiltro()
     {
         bool semCategoria = string.Equals(Categoria, ValorSemCategoria, StringComparison.OrdinalIgnoreCase);
 
@@ -56,7 +63,7 @@ public class ListagemNotasViewModel
 
         return new FiltroNotas
         {
-            Arquivadas = arquivadas,
+            Arquivadas = Arquivadas,
             SemCategoria = semCategoria,
             CategoriaId = categoriaId,
             Busca = busca,
