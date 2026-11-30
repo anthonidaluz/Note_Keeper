@@ -102,7 +102,6 @@ O **NoteKeeper** é uma aplicação web para criar e organizar anotações. Cada
 
 | Tela | Funcionalidades |
 |---|---|
-| Página inicial | Resumo (notas ativas, arquivadas e categorias) e notas ativas de prioridade alta |
 | Lista de notas (filtro, busca, ordenação) | RF09–RF13 |
 | Notas arquivadas | RF13 (+ RF10–RF12) |
 | Cadastrar / Editar nota | RF05, RF06 |
@@ -113,7 +112,9 @@ O **NoteKeeper** é uma aplicação web para criar e organizar anotações. Cada
 | Confirmar exclusão de categoria | RF03 |
 | Página de erro | Mensagem amigável em português para 404, 400, 405 e erros inesperados |
 
-Cores da prioridade: **Alta** → vermelho, **Média** → amarelo, **Baixa** → cinza.
+Cores da prioridade: **Alta** → vermelho, **Média** → amarelo, **Baixa** → cinza, exibidas como marca-texto.
+
+**Interface:** visual limpo de caderno (papel claro, texto grafite, azul de caneta como única cor de ação, sem gradientes). A página inicial é a lista de notas: uma caixa "Criar uma nota…" centralizada que se abre ao clicar (título, descrição, prioridade e categorias); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem em cartões. Categorias seguem o mesmo padrão, com a caixa "Criar uma categoria…". Uma barra lateral recolhível dá acesso a Notas, Arquivadas e aos filtros por categoria.
 
 ---
 

@@ -1,0 +1,119 @@
+@model ListagemNotasViewModel
+
+@*
+    Listagem de notas ativas ou arquivadas (RF09–RF13).
+    Notas ativas: a caixa "Criar uma nota…" é o centro da página. Sem nenhuma nota, ela fica sozinha,
+    centralizada na tela; a busca e a ordenação só aparecem quando há o que buscar.
+    A categoria é escolhida no índice lateral. O formulário de busca usa GET para a própria página.
+*@
+@{
+    FiltroNotas filtro = Model.ParaFiltro();
+    int quantidade = Model.Notas.Count;
+    bool somenteCriar = !Model.Arquivadas && quantidade == 0 && !Model.PossuiFiltroAtivo;
+
+    string? nomeCategoria = filtro.SemCategoria
+        ? "sem categoria"
+        : Model.CategoriasDisponiveis.FirstOrDefault(c => c.Id == filtro.CategoriaId)?.Titulo;
+
+    string semFiltroUrl = Url.Action(Model.Arquivadas ? "Arquivadas" : "Index")!;
+}
+
+<div class="pagina pagina-notas @(somenteCriar ? "somente-criar" : "")">
+    @if (Model.Arquivadas)
+    {
+        <div class="cabecalho">
+            <h1>Arquivadas<span class="contagem">@quantidade @(quantidade == 1 ? "nota" : "notas")</span></h1>
+        </div>
+    }
+    else
+    {
+        <h1 class="visually-hidden">Notas</h1>
+        <partial name="_Captura" model="Model" />
+    }
+
+    @if (!somenteCriar)
+    {
+        <form method="get" class="busca" role="search" data-envio-automatico>
+            @if (!string.IsNullOrEmpty(Model.Categoria))
+            {
+                <input type="hidden" name="categoria" value="@Model.Categoria" />
+            }
+
+            <div class="campo-busca">
+                <label for="busca" class="visually-hidden">Buscar notas</label>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" class="form-control" id="busca" name="busca" value="@Model.Busca"
+                       maxlength="@ListagemNotasViewModel.TamanhoMaximoBusca" placeholder="Buscar notas" autocomplete="off" />
+            </div>
+
+            <label for="ordenacao" class="visually-hidden">Ordenar</label>
+            <select class="form-select" id="ordenacao" name="ordenacao">
+                <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Por prioridade</option>
+                <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
+                <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+            </select>
+        </form>
+
+        @if (Model.PossuiFiltroAtivo)
+        {
+            <p class="filtro-atual">
+                @if (nomeCategoria is not null)
+                {
+                    <span>Categoria: <strong>@nomeCategoria</strong></span>
+                }
+                @if (filtro.Busca is not null)
+                {
+                    <span>Busca: <strong>“@filtro.Busca”</strong></span>
+                }
+                <span>@quantidade @(quantidade == 1 ? "nota" : "notas")</span>
+                <a href="@semFiltroUrl">Limpar filtros</a>
+            </p>
+        }
+    }
+
+    @if (quantidade == 0 && !somenteCriar)
+    {
+        <div class="vazio-simples">
+            @if (Model.PossuiFiltroAtivo)
+            {
+                <p>Nenhuma nota encontrada. Tente outro termo ou outra categoria.</p>
+            }
+            else
+            {
+                <p>Nenhuma nota arquivada. Notas arquivadas saem da lista e ficam guardadas aqui.</p>
+            }
+        </div>
+    }
+    else if (quantidade > 0)
+    {
+        <ul class="grade-cartoes">
+            @foreach (NotaDto nota in Model.Notas)
+            {
+                <li class="cartao @nota.Prioridade.Classe()">
+                    <div class="cartao-topo">
+                        <partial name="_BadgePrioridade" model="nota.Prioridade" />
+                        <time datetime="@nota.DataCriacao.ToString("s")" title="Criada em @nota.DataCriacao.ToString("dd/MM/yyyy 'às' HH:mm")">
+                            @nota.DataCriacao.ToString("d 'de' MMM")
+                        </time>
+                    </div>
+
+                    <h2 class="nota-titulo text-break">
+                        <a asp-action="Detalhes" asp-route-id="@nota.Id">@nota.Titulo</a>
+                    </h2>
+
+                    @if (nota.Descricao is not null)
+                    {
+                        <p class="cartao-resumo">@nota.Descricao</p>
+                    }
+
+                    <div class="cartao-rodape">
+                        <span class="nota-categorias text-truncate">
+                            <partial name="_BadgesCategorias" model="nota.Categorias" />
+                        </span>
+                        <partial name="_BotaoArquivamento" model="nota" />
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

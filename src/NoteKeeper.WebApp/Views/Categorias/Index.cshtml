@@ -1,55 +1,51 @@
 @model List<CategoriaDto>
 
+@*
+    Categorias (RF01–RF04). Mesmo padrão da página de notas: a caixa "Criar uma categoria…" é o centro.
+    Sem categorias, ela fica sozinha no meio da tela; com categorias, sobe e os cartões aparecem abaixo.
+*@
 @{
     ViewData["Title"] = "Categorias";
+    bool somenteCriar = Model.Count == 0;
 }
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0"><i class="bi bi-tags me-1"></i> Categorias</h1>
-    <a class="btn btn-primary" asp-action="Cadastrar">
-        <i class="bi bi-plus-lg me-1"></i> Nova categoria
-    </a>
+<div class="pagina pagina-notas @(somenteCriar ? "somente-criar" : "")">
+    <h1 class="visually-hidden">Categorias</h1>
+
+    <form asp-action="Cadastrar" method="post" class="captura captura-simples" aria-label="Criar uma categoria">
+        <div class="captura-linha">
+            <i class="bi bi-tag captura-icone" aria-hidden="true"></i>
+            <label for="Titulo" class="visually-hidden">Nome da categoria</label>
+            <input type="text" id="Titulo" name="Titulo" class="captura-titulo" placeholder="Criar uma categoria…"
+                   maxlength="50" required autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm captura-criar">Criar</button>
+        </div>
+    </form>
+
+    @if (!somenteCriar)
+    {
+        <p class="contagem-centro">@Model.Count @(Model.Count == 1 ? "categoria" : "categorias")</p>
+
+        <ul class="grade-cartoes">
+            @foreach (CategoriaDto categoria in Model)
+            {
+                <li class="cartao cartao-categoria">
+                    <h2 class="nota-titulo text-break">
+                        <a asp-controller="Notas" asp-action="Index" asp-route-categoria="@categoria.Id"
+                           title="Ver as notas de @categoria.Titulo">@categoria.Titulo</a>
+                    </h2>
+                    <p class="cartao-contagem">
+                        @(categoria.QuantidadeNotas switch { 0 => "Nenhuma nota", 1 => "1 nota", _ => $"{categoria.QuantidadeNotas} notas" })
+                    </p>
+
+                    <div class="cartao-rodape cartao-acoes">
+                        <a class="btn btn-sm btn-quieto" asp-action="Editar" asp-route-id="@categoria.Id"
+                           aria-label="Renomear @categoria.Titulo">Renomear</a>
+                        <a class="btn btn-sm btn-perigo-texto" asp-action="Excluir" asp-route-id="@categoria.Id"
+                           aria-label="Excluir @categoria.Titulo">Excluir</a>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
 </div>
-
-@if (Model.Count == 0)
-{
-    <div class="text-center text-muted py-5 border rounded">
-        <i class="bi bi-tags fs-1 d-block mb-2"></i>
-        Nenhuma categoria cadastrada ainda.
-    </div>
-}
-else
-{
-    <div class="table-responsive">
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Título</th>
-                    <th class="text-center">Notas</th>
-                    <th class="text-end">Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (CategoriaDto categoria in Model)
-                {
-                    <tr>
-                        <td>@categoria.Titulo</td>
-                        <td class="text-center">
-                            <span class="badge rounded-pill text-bg-light border">@categoria.QuantidadeNotas</span>
-                        </td>
-                        <td class="text-end">
-                            <a class="btn btn-sm btn-outline-secondary" asp-action="Editar" asp-route-id="@categoria.Id"
-                               title="Editar" aria-label="Editar @categoria.Titulo">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <a class="btn btn-sm btn-outline-danger" asp-action="Excluir" asp-route-id="@categoria.Id"
-                               title="Excluir" aria-label="Excluir @categoria.Titulo">
-                                <i class="bi bi-trash"></i>
-                            </a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}

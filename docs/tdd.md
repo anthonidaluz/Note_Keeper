@@ -14,7 +14,7 @@
 | Tipo de aplicação | ASP.NET Core MVC (Razor Views) |
 | Persistência | SQL Server + Entity Framework Core (Code First, migrations) |
 | Arquitetura | Clean Architecture |
-| UI | Bootstrap 5 + Bootstrap Icons 1.13.1 (servidos localmente em `wwwroot/lib`, sem CDN) |
+| UI | Bootstrap 5 + Bootstrap Icons 1.13.1; fontes Source Serif 4 (títulos e textos) e Public Sans (interface). Tudo servido localmente em `wwwroot/lib`, sem CDN |
 | Testes | MSTest (unitários de domínio e aplicação; integração da infraestrutura com SQL Server) |
 | Autenticação | Nenhuma no MVP |
 | Identificadores | `Guid`, gerado na aplicação |
@@ -151,8 +151,10 @@ WebApp ──► Aplicacao ──► Dominio
 - Todas as ações que alteram dados são `POST` com token antiforgery (`[ValidateAntiForgeryToken]`).
 - Arquivar/desarquivar recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à listagem com os filtros sem abrir brecha de *open redirect*.
 - `UseStatusCodePagesWithReExecute("/erro/{0}")` mostra a página amigável mantendo o código HTTP original. Em produção, `UseExceptionHandler("/erro")` trata exceções (em Development fica a página de exceção do ASP.NET).
-- O link do menu da seção atual fica destacado (`active` + `aria-current="page"`).
-Classes Bootstrap da prioridade: **Alta** → `bg-danger`, **Média** → `bg-warning`, **Baixa** → `bg-secondary`.
+- Barra lateral (`BarraLateralViewComponent`) com Notas, Arquivadas e atalhos de filtro por categoria; o item atual recebe `aria-current="page"`. Em telas largas ela recolhe (preferência salva em `localStorage`); em telas estreitas vira gaveta (offcanvas).
+- `/` redireciona para `/notas`. A caixa "Criar uma nota…" envia para `POST /notas/cadastrar`; sem JavaScript ela fica sempre aberta.
+
+Classes CSS da prioridade (marca-texto): **Alta** → `prioridade-alta`, **Média** → `prioridade-media`, **Baixa** → `prioridade-baixa`.
 
 ---
 

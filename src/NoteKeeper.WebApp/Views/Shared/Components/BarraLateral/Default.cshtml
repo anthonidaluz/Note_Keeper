@@ -1,0 +1,49 @@
+@model BarraLateralViewModel
+
+@{
+    string? Atual(bool ativo) => ativo ? "page" : null;
+}
+
+<nav class="indice" aria-label="Navegação principal">
+    <ul class="indice-lista">
+        <li>
+            <a asp-controller="Notas" asp-action="Index" aria-current="@Atual(Model.ListaAtiva(SecaoAtual.Notas))">
+                <i class="bi bi-journal-text" aria-hidden="true"></i> Notas
+            </a>
+        </li>
+        <li>
+            <a asp-controller="Notas" asp-action="Arquivadas" aria-current="@Atual(Model.ListaAtiva(SecaoAtual.Arquivadas))">
+                <i class="bi bi-archive" aria-hidden="true"></i> Arquivadas
+            </a>
+        </li>
+    </ul>
+
+    <h2 class="indice-titulo">
+        @(Model.Secao == SecaoAtual.Arquivadas ? "Arquivadas por categoria" : "Categorias")
+    </h2>
+
+    <ul class="indice-lista indice-categorias">
+        @foreach (CategoriaDto categoria in Model.Categorias)
+        {
+            string valor = categoria.Id.ToString();
+
+            <li>
+                <a asp-controller="Notas" asp-action="@Model.AcaoDosFiltros" asp-route-categoria="@valor"
+                   aria-current="@Atual(Model.CategoriaAtiva(valor))">
+                    <span class="text-truncate">@categoria.Titulo</span>
+                </a>
+            </li>
+        }
+        <li>
+            <a asp-controller="Notas" asp-action="@Model.AcaoDosFiltros" asp-route-categoria="@ListagemNotasViewModel.ValorSemCategoria"
+               aria-current="@Atual(Model.CategoriaAtiva(ListagemNotasViewModel.ValorSemCategoria))" class="sem-categoria">
+                Sem categoria
+            </a>
+        </li>
+    </ul>
+
+    <a class="indice-gerenciar" asp-controller="Categorias" asp-action="Index"
+       aria-current="@Atual(Model.Secao == SecaoAtual.Categorias)">
+        <i class="bi bi-sliders2" aria-hidden="true"></i> Gerenciar categorias
+    </a>
+</nav>

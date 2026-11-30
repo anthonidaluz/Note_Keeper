@@ -4,14 +4,14 @@
     ViewData["Title"] = "Nova categoria";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <h1 class="h3 mb-3"><i class="bi bi-plus-lg me-1"></i> Nova categoria</h1>
+<div class="pagina" style="max-width: 32rem;">
+    <a class="voltar" asp-action="Index"><i class="bi bi-arrow-left"></i> Categorias</a>
 
-        <form asp-action="Cadastrar" method="post">
-            <partial name="_Formulario" model="Model" />
-        </form>
-    </div>
+    <h1 class="mb-4">Nova categoria</h1>
+
+    <form asp-action="Cadastrar" method="post" class="folha folha-corpo">
+        <partial name="_Formulario" model="Model" />
+    </form>
 </div>
 
 @section Scripts {

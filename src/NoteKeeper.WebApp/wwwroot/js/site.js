@@ -1,8 +1,135 @@
-﻿// Formulários marcados com data-envio-automatico são enviados ao mudar um <select>
-// (ex.: filtro de categoria e ordenação da listagem de notas). O botão continua
-// funcionando para quem navega pelo teclado ou sem JavaScript.
-document.querySelectorAll('form[data-envio-automatico]').forEach(formulario => {
-    formulario.querySelectorAll('select').forEach(campo => {
-        campo.addEventListener('change', () => formulario.requestSubmit());
+﻿// NoteKeeper: pequenas melhorias de uso. Sem JavaScript, tudo continua funcionando.
+(() => {
+    const raiz = document.documentElement;
+    const telaLarga = window.matchMedia('(min-width: 992px)');
+
+    // Barra lateral: em telas largas, recolhe/expande e lembra a escolha; em telas estreitas, abre a gaveta.
+    const botaoLateral = document.querySelector('[data-alternar-lateral]');
+    const lateral = document.getElementById('lateral');
+
+    const atualizarEstadoBotao = () => {
+        const aberta = telaLarga.matches ? !raiz.classList.contains('lateral-recolhida') : lateral?.classList.contains('show');
+        botaoLateral?.setAttribute('aria-expanded', String(Boolean(aberta)));
+    };
+
+    botaoLateral?.addEventListener('click', () => {
+        if (telaLarga.matches) {
+            const recolhida = raiz.classList.toggle('lateral-recolhida');
+
+            try {
+                localStorage.setItem('nk-lateral', recolhida ? 'recolhida' : 'aberta');
+            } catch {
+                // Sem armazenamento local: a escolha vale só para esta página.
+            }
+        } else if (lateral && window.bootstrap) {
+            bootstrap.Offcanvas.getOrCreateInstance(lateral).toggle();
+        }
+
+        atualizarEstadoBotao();
     });
-});
+
+    lateral?.addEventListener('shown.bs.offcanvas', atualizarEstadoBotao);
+    lateral?.addEventListener('hidden.bs.offcanvas', atualizarEstadoBotao);
+    telaLarga.addEventListener('change', atualizarEstadoBotao);
+    atualizarEstadoBotao();
+
+    // Caixa "Criar uma nota…": fechada mostra só o título; abre ao clicar ou focar.
+    document.querySelectorAll('[data-captura]').forEach(caixa => {
+        const titulo = caixa.querySelector('.captura-titulo');
+        const descricao = caixa.querySelector('.captura-descricao');
+        const vazia = () => !titulo.value.trim() && !descricao.value.trim();
+
+        const abrir = () => caixa.classList.remove('recolhida');
+        const fechar = () => {
+            caixa.classList.add('recolhida');
+            caixa.reset();
+        };
+
+        caixa.classList.add('recolhida');
+        caixa.addEventListener('focusin', abrir);
+        caixa.addEventListener('click', evento => {
+            abrir();
+
+            // Clicar em qualquer ponto da linha (ícone, margem) leva o cursor para o título.
+            if (evento.target instanceof Element && evento.target.closest('.captura-linha')) {
+                titulo.focus();
+            }
+        });
+
+        caixa.querySelector('[data-fechar-captura]')?.addEventListener('click', evento => {
+            evento.stopPropagation();
+            fechar();
+            titulo.blur();
+        });
+
+        // Clicar fora fecha a caixa, mas só se nada foi escrito (não perde o texto).
+        document.addEventListener('pointerdown', evento => {
+            if (!caixa.contains(evento.target) && vazia()) {
+                caixa.classList.add('recolhida');
+            }
+        });
+
+        caixa.addEventListener('keydown', evento => {
+            if (evento.key === 'Escape' && vazia()) {
+                fechar();
+                titulo.blur();
+            }
+
+            // Ctrl+Enter salva de qualquer campo, inclusive da descrição.
+            if (evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) {
+                evento.preventDefault();
+                caixa.requestSubmit();
+            }
+        });
+    });
+
+    // Formulários com data-envio-automatico são enviados ao mudar um <select> (ordenação da lista).
+    document.querySelectorAll('form[data-envio-automatico]').forEach(formulario => {
+        formulario.querySelectorAll('select').forEach(campo => {
+            campo.addEventListener('change', () => formulario.requestSubmit());
+        });
+    });
+
+    // Avisos de ação somem depois de alguns segundos, ou ao clicar em fechar.
+    document.querySelectorAll('.notificacao').forEach(notificacao => {
+        const fechar = () => {
+            notificacao.classList.add('saindo');
+            setTimeout(() => notificacao.remove(), 200);
+        };
+
+        notificacao.querySelector('.btn-close')?.addEventListener('click', fechar);
+        setTimeout(fechar, 5000);
+    });
+
+    // Contador de caracteres: <span data-contador="id-do-campo">, usando o maxlength do campo.
+    document.querySelectorAll('[data-contador]').forEach(contador => {
+        const campo = document.getElementById(contador.dataset.contador);
+        const limite = Number(campo?.getAttribute('maxlength'));
+
+        if (!campo || !limite) {
+            return;
+        }
+
+        const atualizar = () => {
+            contador.textContent = `${campo.value.length} de ${limite}`;
+            contador.classList.toggle('perto-do-limite', campo.value.length >= limite * 0.9);
+        };
+
+        campo.addEventListener('input', atualizar);
+        atualizar();
+    });
+
+    // "/" leva o cursor para a busca, quando a página tem uma.
+    document.addEventListener('keydown', evento => {
+        const busca = document.getElementById('busca');
+        const alvo = evento.target;
+        const digitando = alvo instanceof HTMLElement
+            && (alvo.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName));
+
+        if (evento.key === '/' && busca && !digitando && !evento.ctrlKey && !evento.metaKey && !evento.altKey) {
+            evento.preventDefault();
+            busca.focus();
+            busca.select();
+        }
+    });
+})();

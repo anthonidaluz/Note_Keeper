@@ -1,38 +1,48 @@
 @model FormularioNotaViewModel
 
+@{
+    string acaoCancelar = Model.Id is null ? "Index" : "Detalhes";
+}
+
 <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
-<div class="mb-3">
-    <label asp-for="Titulo" class="form-label"></label>
-    <input asp-for="Titulo" class="form-control" autofocus />
-    <span asp-validation-for="Titulo" class="text-danger small"></span>
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-baseline">
+        <label asp-for="Titulo" class="form-label"></label>
+        <span class="contador" data-contador="Titulo" aria-hidden="true"></span>
+    </div>
+    <input asp-for="Titulo" class="form-control campo-titulo" autofocus autocomplete="off" />
+    <span asp-validation-for="Titulo" class="text-danger"></span>
 </div>
 
-<div class="mb-3">
-    <label asp-for="Descricao" class="form-label"></label>
-    <textarea asp-for="Descricao" class="form-control" rows="6"></textarea>
-    <span asp-validation-for="Descricao" class="text-danger small"></span>
-</div>
-
-<div class="mb-3">
-    <label asp-for="Prioridade" class="form-label"></label>
-    <select asp-for="Prioridade" asp-items="PrioridadeExtensions.Opcoes()" class="form-select"></select>
-    <span asp-validation-for="Prioridade" class="text-danger small"></span>
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-baseline">
+        <label asp-for="Descricao" class="form-label">Descrição <span class="rotulo-dica">(opcional)</span></label>
+        <span class="contador" data-contador="Descricao" aria-hidden="true"></span>
+    </div>
+    <textarea asp-for="Descricao" class="form-control" rows="8"></textarea>
+    <span asp-validation-for="Descricao" class="text-danger"></span>
 </div>
 
 <fieldset class="mb-4">
-    <legend class="form-label fs-6">Categorias</legend>
+    <legend class="rotulo">Prioridade</legend>
+    <partial name="_EscolhaPrioridade" model="Model.Prioridade" />
+    <span asp-validation-for="Prioridade" class="text-danger"></span>
+</fieldset>
+
+<fieldset>
+    <legend class="rotulo">Categorias <span class="rotulo-dica">(opcional)</span></legend>
 
     @if (Model.CategoriasDisponiveis.Count == 0)
     {
-        <p class="text-muted small mb-0">
-            Nenhuma categoria cadastrada.
-            <a href="/categorias/cadastrar">Cadastre uma categoria</a> para poder classificar suas notas.
+        <p class="texto-suave mb-0">
+            Você ainda não tem categorias.
+            <a asp-controller="Categorias" asp-action="Index">Criar categorias</a>
         </p>
     }
     else
     {
-        <div class="d-flex flex-wrap gap-3">
+        <div class="lista-categorias-form">
             @foreach (CategoriaDto categoria in Model.CategoriasDisponiveis)
             {
                 string idCampo = $"categoria-{categoria.Id}";
@@ -48,9 +58,7 @@
     }
 </fieldset>
 
-<div class="d-flex gap-2">
-    <button type="submit" class="btn btn-primary">
-        <i class="bi bi-check-lg me-1"></i> Salvar
-    </button>
-    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+<div class="acoes-formulario">
+    <button type="submit" class="btn btn-primary">@(Model.Id is null ? "Salvar nota" : "Salvar alterações")</button>
+    <a class="btn btn-quieto" asp-action="@acaoCancelar" asp-route-id="@Model.Id">Cancelar</a>
 </div>
