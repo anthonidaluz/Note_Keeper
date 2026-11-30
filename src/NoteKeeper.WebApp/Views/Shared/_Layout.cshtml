@@ -1,62 +1,52 @@
-@{
-    string? controladorAtual = ViewContext.RouteData.Values["controller"]?.ToString();
-
-    string ClasseLink(string controlador) => controlador == controladorAtual ? "nav-link active" : "nav-link";
-
-    string? PaginaAtual(string controlador) => controlador == controladorAtual ? "page" : null;
-}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - NoteKeeper</title>
-    <script type="importmap"></script>
+    <meta name="theme-color" content="#F5F6F3" />
+    <title>@ViewData["Title"] – NoteKeeper</title>
+    @* Aplica a preferência da barra lateral antes de desenhar a página, para não piscar. *@
+    <script>
+        try { if (localStorage.getItem('nk-lateral') === 'recolhida') document.documentElement.classList.add('lateral-recolhida'); } catch (e) { }
+    </script>
+    <link rel="preload" href="~/lib/fontes/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/lib/fontes/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/NoteKeeper.WebApp.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-4">
-            <div class="container">
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-journal-text me-1"></i> NoteKeeper
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal"
-                        aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar navegação">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarPrincipal">
-                    <ul class="navbar-nav ms-auto">
-                        <li class="nav-item">
-                            <a class="@ClasseLink("Notas")" aria-current="@PaginaAtual("Notas")" asp-controller="Notas" asp-action="Index">
-                                <i class="bi bi-sticky me-1"></i> Notas
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="@ClasseLink("Categorias")" aria-current="@PaginaAtual("Categorias")" asp-controller="Categorias" asp-action="Index">
-                                <i class="bi bi-tags me-1"></i> Categorias
-                            </a>
-                        </li>
-                    </ul>
+    <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
+
+    <div class="estrutura">
+        <aside class="lateral offcanvas-lg offcanvas-start" tabindex="-1" id="lateral" aria-label="Menu">
+            <div class="lateral-interno">
+                <div class="lateral-topo">
+                    <a class="marca" asp-controller="Notas" asp-action="Index">NoteKeeper</a>
+                    <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#lateral"
+                            aria-label="Fechar menu"></button>
                 </div>
+
+                @await Component.InvokeAsync("BarraLateral")
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            <partial name="_Alertas" />
-            @RenderBody()
-        </main>
+        </aside>
+
+        <div class="area">
+            <header class="topo">
+                <button type="button" class="btn btn-quieto btn-alternar" data-alternar-lateral
+                        aria-controls="lateral" aria-expanded="true" aria-label="Mostrar ou esconder o menu" title="Menu">
+                    <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
+                </button>
+                <a class="marca marca-topo" asp-controller="Notas" asp-action="Index">NoteKeeper</a>
+            </header>
+
+            <main id="conteudo" class="conteudo" tabindex="-1">
+                <partial name="_Alertas" />
+                @RenderBody()
+            </main>
+        </div>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - NoteKeeper
-        </div>
-    </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

@@ -9,12 +9,12 @@
     bool comTexto = ViewData["ComTexto"] is true;
     string acao = Model.Arquivada ? "Desarquivar" : "Arquivar";
     string icone = Model.Arquivada ? "bi-box-arrow-up" : "bi-archive";
-    string tamanho = comTexto ? "" : "btn-sm";
+    string classes = comTexto ? "btn btn-secundario" : "btn btn-sm btn-quieto";
 }
 
 <form asp-action="@acao" asp-route-id="@Model.Id" method="post" class="d-inline">
     <input type="hidden" name="urlRetorno" value="@urlRetorno" />
-    <button type="submit" class="btn @tamanho btn-outline-primary" title="@acao" aria-label="@acao @Model.Titulo">
-        <i class="bi @icone @(comTexto ? "me-1" : "")"></i>@(comTexto ? acao : "")
+    <button type="submit" class="@classes" title="@acao" aria-label="@acao @Model.Titulo">
+        <i class="bi @icone"></i>@(comTexto ? acao : "")
     </button>
 </form>

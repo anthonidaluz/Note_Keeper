@@ -4,37 +4,29 @@
     ViewData["Title"] = "Excluir categoria";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <h1 class="h3 mb-3"><i class="bi bi-trash me-1"></i> Excluir categoria</h1>
+<div class="pagina confirmacao">
+    <a class="voltar" asp-action="Index"><i class="bi bi-arrow-left"></i> Categorias</a>
 
-        <div class="card border-danger mb-3">
-            <div class="card-body">
-                <p class="mb-2">Tem certeza de que deseja excluir a categoria abaixo?</p>
-                <p class="fs-5 fw-semibold mb-0">@Model.Titulo</p>
-            </div>
-        </div>
+    <h1>Excluir esta categoria?</h1>
 
-        @if (Model.QuantidadeNotas > 0)
-        {
-            <div class="alert alert-warning" role="alert">
-                <i class="bi bi-exclamation-triangle me-1"></i>
-                @(Model.QuantidadeNotas == 1
-                    ? "1 nota será desvinculada desta categoria."
-                    : $"{Model.QuantidadeNotas} notas serão desvinculadas desta categoria.")
-                As notas continuam existindo.
-            </div>
-        }
-        else
-        {
-            <p class="text-muted small">Nenhuma nota está vinculada a esta categoria.</p>
-        }
+    <p class="item-excluido">@Model.Titulo</p>
 
-        <form asp-action="Excluir" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
-            <button type="submit" class="btn btn-danger">
-                <i class="bi bi-trash me-1"></i> Excluir
-            </button>
-            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
-        </form>
-    </div>
+    @if (Model.QuantidadeNotas > 0)
+    {
+        <p class="aviso-impacto" role="alert">
+            @(Model.QuantidadeNotas == 1
+                ? "1 nota deixará de ter esta categoria."
+                : $"{Model.QuantidadeNotas} notas deixarão de ter esta categoria.")
+            As notas não serão apagadas.
+        </p>
+    }
+    else
+    {
+        <p class="texto-suave">Nenhuma nota usa esta categoria.</p>
+    }
+
+    <form asp-action="Excluir" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-perigo">Excluir categoria</button>
+        <a class="btn btn-quieto" asp-action="Index">Cancelar</a>
+    </form>
 </div>
