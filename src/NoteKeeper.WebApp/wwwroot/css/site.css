@@ -43,3 +43,8 @@ body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* Largura confortável para as páginas de erro */
+.pagina-erro {
+  max-width: 36rem;
+}

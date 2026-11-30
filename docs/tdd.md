@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 26/11/2026
+> Última atualização: 29/11/2026: **MVP concluído** (fases 0 a 5).
 
 ---
 
@@ -14,8 +14,8 @@
 | Tipo de aplicação | ASP.NET Core MVC (Razor Views) |
 | Persistência | SQL Server + Entity Framework Core (Code First, migrations) |
 | Arquitetura | Clean Architecture |
-| UI | Bootstrap 5 + Bootstrap Icons |
-| Testes | MSTest (unitários de domínio e aplicação) |
+| UI | Bootstrap 5 + Bootstrap Icons 1.13.1 (servidos localmente em `wwwroot/lib`, sem CDN) |
+| Testes | MSTest (unitários de domínio e aplicação; integração da infraestrutura com SQL Server) |
 | Autenticação | Nenhuma no MVP |
 | Identificadores | `Guid`, gerado na aplicação |
 | Exclusão | Física (nota); desvinculação em cascata (categoria) |
@@ -55,6 +55,19 @@ public enum Prioridade { Baixa = 0, Media = 1, Alta = 2 }
 
 O valor numérico permite ordenar diretamente (Alta → Baixa).
 
+#### Enum `OrdenacaoNotas` e `FiltroNotas`
+
+```csharp
+public enum OrdenacaoNotas { Prioridade = 0, MaisRecentes = 1, MaisAntigas = 2 }
+```
+
+`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `CategoriaId`, `SemCategoria`, `Busca` e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
+
+- no repositório EF Core, é traduzido para SQL (`EXISTS` para categoria, `LIKE` parametrizado para a busca, `ORDER BY`);
+- nos testes, roda em memória sobre os repositórios simulados.
+
+Assim as regras de filtro (RF10–RF13) ficam num só lugar e são testadas nos dois cenários.
+
 ### 2.2 Relacionamento
 
 ```
@@ -78,8 +91,9 @@ src/
 ├── NoteKeeper.Infraestrutura/     # EF Core: DbContext, mapeamentos, migrations, repositórios
 └── NoteKeeper.WebApp/             # ASP.NET Core MVC: Controllers, ViewModels, Views, DI
 tests/
-├── NoteKeeper.Dominio.Testes/     # MSTest
-└── NoteKeeper.Aplicacao.Testes/   # MSTest (repositórios simulados)
+├── NoteKeeper.Dominio.Testes/          # MSTest
+├── NoteKeeper.Aplicacao.Testes/        # MSTest (repositórios simulados)
+└── NoteKeeper.Infraestrutura.Testes/   # MSTest (integração com SQL Server real)
 ```
 
 **Dependências entre camadas:**
@@ -93,6 +107,8 @@ WebApp ──► Aplicacao ──► Dominio
 - `Dominio` não depende de nenhum outro projeto nem de pacotes de infraestrutura.
 - `Infraestrutura` implementa as interfaces de repositório do `Dominio`.
 - `WebApp` faz o registro de DI (composition root) e só conversa com `Aplicacao`.
+  Exceção consciente: as Views e ViewModels usam os tipos simples do domínio `Prioridade`, `OrdenacaoNotas` e `FiltroNotas`
+  (enums e um record sem comportamento de persistência), para não duplicar esses tipos em DTOs.
 
 ---
 
@@ -129,7 +145,13 @@ WebApp ──► Aplicacao ──► Dominio
 | Lista de categorias | `/categorias` |
 | Cadastrar / Editar categoria | `/categorias/cadastrar`, `/categorias/editar/{id}` |
 | Confirmar exclusão de categoria | `/categorias/excluir/{id}` |
+| Arquivar / desarquivar (POST) | `/notas/arquivar/{id}`, `/notas/desarquivar/{id}` |
+| Página de erro | `/erro` (exceção não tratada) e `/erro/{codigo}` (re-execução de 404, 400, 405...) |
 
+- Todas as ações que alteram dados são `POST` com token antiforgery (`[ValidateAntiForgeryToken]`).
+- Arquivar/desarquivar recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à listagem com os filtros sem abrir brecha de *open redirect*.
+- `UseStatusCodePagesWithReExecute("/erro/{0}")` mostra a página amigável mantendo o código HTTP original. Em produção, `UseExceptionHandler("/erro")` trata exceções (em Development fica a página de exceção do ASP.NET).
+- O link do menu da seção atual fica destacado (`active` + `aria-current="page"`).
 Classes Bootstrap da prioridade: **Alta** → `bg-danger`, **Média** → `bg-warning`, **Baixa** → `bg-secondary`.
 
 ---
@@ -138,6 +160,7 @@ Classes Bootstrap da prioridade: **Alta** → `bg-danger`, **Média** → `bg-wa
 
 - **Domínio:** validações de título, descrição e prioridade; associação/remoção de categorias; arquivamento.
 - **Aplicação:** unicidade de categoria, exclusão de categoria desvinculando notas, filtro, busca e ordenação.
+- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a unicidade do título sem diferenciar maiúsculas (consulta e índice único), a contagem de notas por categoria, a cascata da tabela de junção e a sincronização das categorias na edição. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
 
 ---
 
@@ -150,7 +173,9 @@ Classes Bootstrap da prioridade: **Alta** → `bg-danger`, **Média** → `bg-wa
 | **2. Notas** | Entidade, enum, relação N:N, CRUD com seleção de categorias, testes |
 | **3. Organização** | Consultas de filtro, busca e ordenação |
 | **4. Arquivamento** | Ações de arquivar/desarquivar, rota de arquivadas |
-| **5. Polimento** | Mensagens de feedback, páginas de erro, revisão de testes |
+| **5. Polimento** | Páginas de erro, página inicial com resumo, menu ativo, ícones locais, testes de integração, README |
+
+Todas as fases estão concluídas. Cada fase foi desenvolvida numa branch `feature/fase-N-<nome>` e integrada no `main` com merge `--no-ff`.
 
 Pós-MVP: autenticação com ASP.NET Identity.
 

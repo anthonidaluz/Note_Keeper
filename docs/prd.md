@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra a visão do produto, o escopo do MVP e os requisitos funcionais.
 > Decisões técnicas ficam em [tdd.md](tdd.md).
-> Última atualização: 26/11/2026
+> Última atualização: 29/11/2026: **MVP concluído** (fases 0 a 5).
 
 ---
 
@@ -93,7 +93,7 @@ O **NoteKeeper** é uma aplicação web para criar e organizar anotações. Cada
 | RF09 | Listar notas | Só notas não arquivadas; badge colorido para prioridade. |
 | RF10 | Filtrar por categoria | Uma categoria por vez, ou a opção **"Sem categoria"**, ou **"Todas"**. |
 | RF11 | Buscar por texto | Busca no título e na descrição, sem diferenciar maiúsculas/minúsculas; pode ser combinada com o filtro de categoria. |
-| RF12 | Ordenar | Por prioridade (padrão: Alta → Baixa, desempate pela data de criação mais recente) ou por data. |
+| RF12 | Ordenar | Por prioridade (padrão: Alta → Baixa, desempate pela data de criação mais recente), pelas mais recentes ou pelas mais antigas. |
 | RF13 | Arquivar / desarquivar | Ação na listagem e nos detalhes; visão separada "Arquivadas" com busca (RF11), filtro (RF10) e ordenação (RF12). |
 
 ---
@@ -102,6 +102,7 @@ O **NoteKeeper** é uma aplicação web para criar e organizar anotações. Cada
 
 | Tela | Funcionalidades |
 |---|---|
+| Página inicial | Resumo (notas ativas, arquivadas e categorias) e notas ativas de prioridade alta |
 | Lista de notas (filtro, busca, ordenação) | RF09–RF13 |
 | Notas arquivadas | RF13 (+ RF10–RF12) |
 | Cadastrar / Editar nota | RF05, RF06 |
@@ -110,6 +111,7 @@ O **NoteKeeper** é uma aplicação web para criar e organizar anotações. Cada
 | Lista de categorias | RF04 |
 | Cadastrar / Editar categoria | RF01, RF02 |
 | Confirmar exclusão de categoria | RF03 |
+| Página de erro | Mensagem amigável em português para 404, 400, 405 e erros inesperados |
 
 Cores da prioridade: **Alta** → vermelho, **Média** → amarelo, **Baixa** → cinza.
 
@@ -117,14 +119,14 @@ Cores da prioridade: **Alta** → vermelho, **Média** → amarelo, **Baixa** �
 
 ## 6. Roadmap
 
-| Fase | Entregas |
-|---|---|
-| **0. Setup** | Solução e projetos, referências entre camadas, banco de dados, layout base |
-| **1. Categorias** | CRUD completo de categorias, testes |
-| **2. Notas** | CRUD de notas com seleção de categorias, testes |
-| **3. Organização** | Filtro por categoria, busca por texto, ordenação por prioridade/data |
-| **4. Arquivamento** | Arquivar/desarquivar, visão de arquivadas |
-| **5. Polimento** | Mensagens de feedback, páginas de erro, revisão de UX e testes |
+| Fase | Entregas | Situação |
+|---|---|---|
+| **0. Setup** | Solução e projetos, referências entre camadas, banco de dados, layout base | ✅ Concluída |
+| **1. Categorias** | CRUD completo de categorias, testes | ✅ Concluída |
+| **2. Notas** | CRUD de notas com seleção de categorias, testes | ✅ Concluída |
+| **3. Organização** | Filtro por categoria, busca por texto, ordenação por prioridade/data | ✅ Concluída |
+| **4. Arquivamento** | Arquivar/desarquivar, visão de arquivadas | ✅ Concluída |
+| **5. Polimento** | Mensagens de feedback, páginas de erro, revisão de UX e testes | ✅ Concluída |
 
 ### Ideias futuras (pós-MVP)
 

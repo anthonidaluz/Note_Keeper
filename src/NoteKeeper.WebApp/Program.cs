@@ -24,7 +24,7 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseExceptionHandler("/Home/Error");
+    app.UseExceptionHandler("/erro");
     app.UseHsts();
 }
 
@@ -36,6 +36,9 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedCultures = [culturaPtBr],
     SupportedUICultures = [culturaPtBr]
 });
+
+// Respostas de erro sem corpo (404, 400, 405...) são re-executadas na página amigável de erro.
+app.UseStatusCodePagesWithReExecute("/erro/{0}");
 
 app.UseHttpsRedirection();
 app.UseRouting();

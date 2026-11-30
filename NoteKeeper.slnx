@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/NoteKeeper.Aplicacao.Testes/NoteKeeper.Aplicacao.Testes.csproj" />
     <Project Path="tests/NoteKeeper.Dominio.Testes/NoteKeeper.Dominio.Testes.csproj" />
+    <Project Path="tests/NoteKeeper.Infraestrutura.Testes/NoteKeeper.Infraestrutura.Testes.csproj" />
   </Folder>
 </Solution>
