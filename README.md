@@ -1,0 +1,78 @@
+# NoteKeeper
+
+Aplicação web para criar e organizar anotações por **prioridade** e **categoria**, feita em ASP.NET Core MVC com Clean Architecture.
+
+- Notas com título, descrição, prioridade (Baixa, Média, Alta) e várias categorias.
+- Filtro por categoria (ou "Sem categoria"), busca no título e na descrição e ordenação por prioridade ou data.
+- Arquivamento, com uma visão "Arquivadas" que tem a mesma busca, filtro e ordenação.
+- Categorias com título único; excluir uma categoria só desvincula as notas.
+
+Os requisitos estão em [docs/prd.md](docs/prd.md) e as decisões técnicas em [docs/tdd.md](docs/tdd.md).
+
+## Tecnologias
+
+- .NET 10 / C# e ASP.NET Core MVC (Razor Views)
+- Entity Framework Core 10 + SQL Server (LocalDB em desenvolvimento)
+- Bootstrap 5 e Bootstrap Icons (servidos localmente)
+- MSTest
+
+## Pré-requisitos
+
+- [.NET SDK 10](https://dotnet.microsoft.com/download) (versão fixada em `global.json`)
+- SQL Server LocalDB (`(localdb)\MSSQLLocalDB`), que vem com o Visual Studio ou pode ser instalado à parte
+- Opcional: `dotnet tool install --global dotnet-ef`, para gerenciar migrations
+
+## Como executar
+
+```bash
+dotnet run --project src/NoteKeeper.WebApp --launch-profile http
+```
+
+Acesse **http://localhost:5218**. Em Development as migrations são aplicadas automaticamente na inicialização e o banco `NoteKeeperDb` é criado no LocalDB.
+
+A connection string fica em `src/NoteKeeper.WebApp/appsettings.Development.json` (chave `ConnectionStrings:SqlServer`). Para usar outro servidor, altere essa chave ou use User Secrets.
+
+## Testes
+
+```bash
+dotnet test
+```
+
+| Projeto | Tipo | Observação |
+|---|---|---|
+| `NoteKeeper.Dominio.Testes` | Unitário | Entidades, validações e `FiltroNotas` em memória |
+| `NoteKeeper.Aplicacao.Testes` | Unitário | Serviços com repositórios simulados |
+| `NoteKeeper.Infraestrutura.Testes` | Integração | Repositórios contra SQL Server real |
+
+Os testes de integração criam um banco temporário `NoteKeeperTestes_{guid}` no LocalDB e o apagam no final. Para rodar só os unitários:
+
+```bash
+dotnet test --filter "TestCategory!=Integracao"
+```
+
+Para usar outro servidor nos testes de integração, defina `NOTEKEEPER_TESTES_SQLSERVER` com uma connection string **sem** o nome do banco, por exemplo `Server=localhost;User Id=sa;Password=...;TrustServerCertificate=True`.
+
+## Estrutura
+
+```
+src/
+├── NoteKeeper.Dominio/          # Entidades, enums, FiltroNotas, interfaces de repositório
+├── NoteKeeper.Aplicacao/        # Serviços (casos de uso), DTOs, Resultado
+├── NoteKeeper.Infraestrutura/   # EF Core: DbContext, mapeamentos, migrations, repositórios
+└── NoteKeeper.WebApp/           # Controllers, ViewModels, Views, DI
+tests/
+├── NoteKeeper.Dominio.Testes/
+├── NoteKeeper.Aplicacao.Testes/
+└── NoteKeeper.Infraestrutura.Testes/
+```
+
+## Migrations
+
+```bash
+dotnet ef migrations add NomeDaMigration --project src/NoteKeeper.Infraestrutura --startup-project src/NoteKeeper.WebApp --output-dir Orm/Migrations
+dotnet ef database update --project src/NoteKeeper.Infraestrutura --startup-project src/NoteKeeper.WebApp
+```
+
+## Fluxo de trabalho
+
+Cada fase do roadmap é desenvolvida numa branch `feature/fase-N-<nome>` criada a partir do `main` e integrada com merge `--no-ff`.

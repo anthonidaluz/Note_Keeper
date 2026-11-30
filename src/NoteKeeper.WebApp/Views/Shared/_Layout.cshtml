@@ -1,3 +1,10 @@
+@{
+    string? controladorAtual = ViewContext.RouteData.Values["controller"]?.ToString();
+
+    string ClasseLink(string controlador) => controlador == controladorAtual ? "nav-link active" : "nav-link";
+
+    string? PaginaAtual(string controlador) => controlador == controladorAtual ? "page" : null;
+}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -6,7 +13,7 @@
     <title>@ViewData["Title"] - NoteKeeper</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/NoteKeeper.WebApp.styles.css" asp-append-version="true" />
 </head>
@@ -24,10 +31,14 @@
                 <div class="collapse navbar-collapse" id="navbarPrincipal">
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
-                            <a class="nav-link" href="/notas"><i class="bi bi-sticky me-1"></i> Notas</a>
+                            <a class="@ClasseLink("Notas")" aria-current="@PaginaAtual("Notas")" asp-controller="Notas" asp-action="Index">
+                                <i class="bi bi-sticky me-1"></i> Notas
+                            </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="/categorias"><i class="bi bi-tags me-1"></i> Categorias</a>
+                            <a class="@ClasseLink("Categorias")" aria-current="@PaginaAtual("Categorias")" asp-controller="Categorias" asp-action="Index">
+                                <i class="bi bi-tags me-1"></i> Categorias
+                            </a>
                         </li>
                     </ul>
                 </div>
