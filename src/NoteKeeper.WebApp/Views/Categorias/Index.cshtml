@@ -9,7 +9,7 @@
     bool somenteCriar = Model.Count == 0;
 }
 
-<div class="pagina pagina-notas @(somenteCriar ? "somente-criar" : "")">
+<div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")">
     <h1 class="visually-hidden">Categorias</h1>
 
     <form asp-action="Cadastrar" method="post" class="captura captura-simples" aria-label="Criar uma categoria">
@@ -24,13 +24,13 @@
 
     @if (!somenteCriar)
     {
-        <p class="contagem-centro">@Model.Count @(Model.Count == 1 ? "categoria" : "categorias")</p>
+        <p class="filtro-atual filtro-centro">@Model.Count @(Model.Count == 1 ? "categoria" : "categorias")</p>
 
-        <ul class="grade-cartoes">
+        <ul class="quadro quadro-categorias">
             @foreach (CategoriaDto categoria in Model)
             {
                 <li class="cartao cartao-categoria">
-                    <h2 class="nota-titulo text-break">
+                    <h2 class="cartao-titulo text-break">
                         <a asp-controller="Notas" asp-action="Index" asp-route-categoria="@categoria.Id"
                            title="Ver as notas de @categoria.Titulo">@categoria.Titulo</a>
                     </h2>

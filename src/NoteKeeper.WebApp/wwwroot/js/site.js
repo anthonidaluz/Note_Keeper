@@ -62,6 +62,13 @@
             titulo.blur();
         });
 
+        // Sair da caixa pelo teclado também a fecha, se nada foi escrito.
+        caixa.addEventListener('focusout', evento => {
+            if (!caixa.contains(evento.relatedTarget) && evento.relatedTarget && vazia()) {
+                caixa.classList.add('recolhida');
+            }
+        });
+
         // Clicar fora fecha a caixa, mas só se nada foi escrito (não perde o texto).
         document.addEventListener('pointerdown', evento => {
             if (!caixa.contains(evento.target) && vazia()) {
@@ -81,6 +88,32 @@
                 caixa.requestSubmit();
             }
         });
+    });
+
+    // Quadro em alvenaria: cada cartão ocupa as linhas de 1px que a sua altura mais o espaçamento pedem,
+    // sem lacunas entre cartões de alturas diferentes. A ordem do HTML (a da ordenação) continua sendo
+    // lida por linha. Sem JavaScript, o quadro fica num grid simples.
+    document.querySelectorAll('[data-alvenaria]').forEach(quadro => {
+        // O espaçamento vertical passa a ser somado ao span de cada cartão, igual ao horizontal.
+        const espaco = parseFloat(getComputedStyle(quadro).columnGap) || 0;
+        quadro.classList.add('alvenaria');
+
+        const ajustar = cartao => {
+            const altura = cartao.getBoundingClientRect().height;
+            cartao.style.gridRowEnd = `span ${Math.ceil(altura + espaco)}`;
+        };
+
+        const ajustarTodos = () => quadro.querySelectorAll(':scope > .cartao').forEach(ajustar);
+
+        if ('ResizeObserver' in window) {
+            const observador = new ResizeObserver(entradas => entradas.forEach(entrada => ajustar(entrada.target)));
+            quadro.querySelectorAll(':scope > .cartao').forEach(cartao => observador.observe(cartao));
+        } else {
+            window.addEventListener('resize', ajustarTodos);
+        }
+
+        ajustarTodos();
+        document.fonts?.ready.then(ajustarTodos);
     });
 
     // Formulários com data-envio-automatico são enviados ao mudar um <select> (ordenação da lista).

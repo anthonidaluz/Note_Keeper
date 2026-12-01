@@ -3,14 +3,13 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F5F6F3" />
+    <meta name="theme-color" content="#f4f5f7" />
     <title>@ViewData["Title"] – NoteKeeper</title>
     @* Aplica a preferência da barra lateral antes de desenhar a página, para não piscar. *@
     <script>
         try { if (localStorage.getItem('nk-lateral') === 'recolhida') document.documentElement.classList.add('lateral-recolhida'); } catch (e) { }
     </script>
-    <link rel="preload" href="~/lib/fontes/public-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="~/lib/fontes/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="~/lib/fontes/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -18,12 +17,22 @@
 <body>
     <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
 
+    <header class="topo">
+        <button type="button" class="btn btn-icone btn-alternar" data-alternar-lateral
+                aria-controls="lateral" aria-expanded="true" aria-label="Mostrar ou esconder o menu" title="Menu">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <a class="marca" asp-controller="Notas" asp-action="Index">NoteKeeper</a>
+
+        @await Component.InvokeAsync("BarraSuperior")
+    </header>
+
     <div class="estrutura">
         <aside class="lateral offcanvas-lg offcanvas-start" tabindex="-1" id="lateral" aria-label="Menu">
             <div class="lateral-interno">
-                <div class="lateral-topo">
+                <div class="lateral-topo d-lg-none">
                     <a class="marca" asp-controller="Notas" asp-action="Index">NoteKeeper</a>
-                    <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#lateral"
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#lateral"
                             aria-label="Fechar menu"></button>
                 </div>
 
@@ -31,20 +40,10 @@
             </div>
         </aside>
 
-        <div class="area">
-            <header class="topo">
-                <button type="button" class="btn btn-quieto btn-alternar" data-alternar-lateral
-                        aria-controls="lateral" aria-expanded="true" aria-label="Mostrar ou esconder o menu" title="Menu">
-                    <i class="bi bi-layout-sidebar" aria-hidden="true"></i>
-                </button>
-                <a class="marca marca-topo" asp-controller="Notas" asp-action="Index">NoteKeeper</a>
-            </header>
-
-            <main id="conteudo" class="conteudo" tabindex="-1">
-                <partial name="_Alertas" />
-                @RenderBody()
-            </main>
-        </div>
+        <main id="conteudo" class="conteudo" tabindex="-1">
+            <partial name="_Alertas" />
+            @RenderBody()
+        </main>
     </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
