@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra a visão do produto, o escopo do MVP e os requisitos funcionais.
 > Decisões técnicas ficam em [tdd.md](tdd.md).
-> Última atualização: 29/11/2026: **MVP concluído** (fases 0 a 5).
+> Última atualização: 01/12/2026: redesign minimalista e moderno da interface (MVP concluído nas fases 0 a 5).
 
 ---
 
@@ -112,9 +112,9 @@ O **NoteKeeper** é uma aplicação web para criar e organizar anotações. Cada
 | Confirmar exclusão de categoria | RF03 |
 | Página de erro | Mensagem amigável em português para 404, 400, 405 e erros inesperados |
 
-Cores da prioridade: **Alta** → vermelho, **Média** → amarelo, **Baixa** → cinza, exibidas como marca-texto.
+Cores da prioridade: **Alta** → vermelho, **Média** → amarelo, **Baixa** → cinza, exibidas como um ponto colorido ao lado do nome da prioridade (a cor nunca é a única informação).
 
-**Interface:** visual limpo de caderno (papel claro, texto grafite, azul de caneta como única cor de ação, sem gradientes). A página inicial é a lista de notas: uma caixa "Criar uma nota…" centralizada que se abre ao clicar (título, descrição, prioridade e categorias); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem em cartões. Categorias seguem o mesmo padrão, com a caixa "Criar uma categoria…". Uma barra lateral recolhível dá acesso a Notas, Arquivadas e aos filtros por categoria.
+**Interface:** minimalista e moderna, no estilo do Google Keep: fundo cinza neutro, superfícies brancas, uma única família tipográfica (Instrument Sans) e o azul `#2347b5` como única cor de ação, sem gradientes, brilhos ou animações decorativas. Uma barra superior traz o menu, a marca e a busca de notas, presente em todas as páginas. A página inicial é a lista de notas: uma caixa "Criar uma nota…" no topo do quadro, centralizada, que se abre ao clicar (título, descrição, prioridade e categorias); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem num quadro de cartões em alvenaria (alturas variáveis, sem lacunas), com a ordenação num controle compacto acima do quadro. Categorias seguem o mesmo padrão, com a caixa "Criar uma categoria…". Uma barra lateral recolhível dá acesso a Notas, Arquivadas e aos filtros por categoria.
 
 ---
 

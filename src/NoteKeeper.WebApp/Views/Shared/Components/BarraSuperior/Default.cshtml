@@ -1,0 +1,21 @@
+@model BarraSuperiorViewModel
+
+@*
+    Busca da barra superior (GET). Funciona sem JavaScript; "/" leva o cursor até ela (site.js).
+*@
+
+<form class="busca-topo" method="get" role="search" asp-controller="Notas" asp-action="@Model.Acao">
+    @if (!string.IsNullOrEmpty(Model.Categoria))
+    {
+        <input type="hidden" name="categoria" value="@Model.Categoria" />
+    }
+    @if (!string.IsNullOrEmpty(Model.Ordenacao))
+    {
+        <input type="hidden" name="ordenacao" value="@Model.Ordenacao" />
+    }
+
+    <label for="busca" class="visually-hidden">@Model.Placeholder</label>
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" id="busca" name="busca" value="@Model.Busca" class="busca-topo-campo"
+           maxlength="@ListagemNotasViewModel.TamanhoMaximoBusca" placeholder="@Model.Placeholder" autocomplete="off" />
+</form>

@@ -1,3 +1,4 @@
 @model Prioridade
 
-<span class="marca-texto @Model.Classe()" title="Prioridade @Model.Nome().ToLower()">@Model.Nome()</span>
+@* Indicador de prioridade: ponto colorido + rótulo (a cor nunca é a única informação). *@
+<span class="prioridade @Model.Classe()"><span class="prioridade-ponto" aria-hidden="true"></span>@Model.Nome()</span>

@@ -9,7 +9,7 @@
     bool comTexto = ViewData["ComTexto"] is true;
     string acao = Model.Arquivada ? "Desarquivar" : "Arquivar";
     string icone = Model.Arquivada ? "bi-box-arrow-up" : "bi-archive";
-    string classes = comTexto ? "btn btn-secundario" : "btn btn-sm btn-quieto";
+    string classes = comTexto ? "btn btn-secundario" : "btn btn-icone";
 }
 
 <form asp-action="@acao" asp-route-id="@Model.Id" method="post" class="d-inline">

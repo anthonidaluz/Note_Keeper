@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 29/11/2026: **MVP concluído** (fases 0 a 5).
+> Última atualização: 01/12/2026: redesign minimalista e moderno da interface (MVP concluído nas fases 0 a 5).
 
 ---
 
@@ -14,7 +14,7 @@
 | Tipo de aplicação | ASP.NET Core MVC (Razor Views) |
 | Persistência | SQL Server + Entity Framework Core (Code First, migrations) |
 | Arquitetura | Clean Architecture |
-| UI | Bootstrap 5 + Bootstrap Icons 1.13.1; fontes Source Serif 4 (títulos e textos) e Public Sans (interface). Tudo servido localmente em `wwwroot/lib`, sem CDN |
+| UI | Bootstrap 5 + Bootstrap Icons 1.13.1; fonte Instrument Sans (variável, OFL). Tudo servido localmente em `wwwroot/lib`, sem CDN |
 | Testes | MSTest (unitários de domínio e aplicação; integração da infraestrutura com SQL Server) |
 | Autenticação | Nenhuma no MVP |
 | Identificadores | `Guid`, gerado na aplicação |
@@ -152,9 +152,13 @@ WebApp ──► Aplicacao ──► Dominio
 - Arquivar/desarquivar recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à listagem com os filtros sem abrir brecha de *open redirect*.
 - `UseStatusCodePagesWithReExecute("/erro/{0}")` mostra a página amigável mantendo o código HTTP original. Em produção, `UseExceptionHandler("/erro")` trata exceções (em Development fica a página de exceção do ASP.NET).
 - Barra lateral (`BarraLateralViewComponent`) com Notas, Arquivadas e atalhos de filtro por categoria; o item atual recebe `aria-current="page"`. Em telas largas ela recolhe (preferência salva em `localStorage`); em telas estreitas vira gaveta (offcanvas).
+- Barra superior (`BarraSuperiorViewComponent`) com a busca: nas listas (`/notas` e `/notas/arquivadas`) busca na própria lista e preserva `categoria` e `ordenacao` em campos ocultos; nas demais páginas envia para `/notas`. A ordenação fica num formulário próprio acima do quadro, que preserva `busca` e `categoria`.
+- Quadro de cartões em alvenaria: sem JavaScript é um CSS Grid simples; com JavaScript (`site.js`) usa linhas de 1px e cada cartão recebe `grid-row-end: span N` pela própria altura (recalculado com `ResizeObserver`). A ordem do HTML continua sendo a da ordenação, lida por linha.
 - `/` redireciona para `/notas`. A caixa "Criar uma nota…" envia para `POST /notas/cadastrar`; sem JavaScript ela fica sempre aberta.
 
-Classes CSS da prioridade (marca-texto): **Alta** → `prioridade-alta`, **Média** → `prioridade-media`, **Baixa** → `prioridade-baixa`.
+Classes CSS da prioridade (ponto colorido + rótulo): **Alta** → `prioridade-alta`, **Média** → `prioridade-media`, **Baixa** → `prioridade-baixa`.
+
+O visual usa tokens em `wwwroot/css/site.css` (fundo `#f4f5f7`, superfície branca, texto `#16191f`, ação `#2347b5`) e raios conforme a função: 16px na caixa de criação (o único elemento com sombra), 10px nos cartões e 8px nos controles. Movimento só como resposta a uma ação (abrir a caixa, avisos), desligado com `prefers-reduced-motion`. Contraste de texto AA (mínimo 4,5:1).
 
 ---
 
@@ -179,7 +183,7 @@ Classes CSS da prioridade (marca-texto): **Alta** → `prioridade-alta`, **Médi
 
 Todas as fases estão concluídas. Cada fase foi desenvolvida numa branch `feature/fase-N-<nome>` e integrada no `main` com merge `--no-ff`.
 
-Pós-MVP: autenticação com ASP.NET Identity.
+Pós-MVP: redesign minimalista e moderno da interface (branch `feature/redesign-minimalista-moderno`, change OpenSpec `redesign-minimalista-moderno`). Próximo: autenticação com ASP.NET Identity.
 
 ---
 

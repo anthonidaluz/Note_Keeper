@@ -1,8 +1,8 @@
 @model Prioridade?
 
 @*
-    Escolha de prioridade em três opções lado a lado. A opção marcada ganha a cor de marca-texto.
-    ViewData["Compacta"] = true deixa os botões menores (formulário rápido do início).
+    Escolha de prioridade em três opções lado a lado, cada uma com o ponto da sua cor.
+    ViewData["Compacta"] = true deixa os botões menores (caixa de criação).
 *@
 @{
     string prefixo = ViewData["PrefixoId"] as string ?? "prioridade";
@@ -16,6 +16,6 @@
 
         <input type="radio" class="btn-check" id="@idCampo" name="@nameof(FormularioNotaViewModel.Prioridade)"
                value="@prioridade" checked="@(Model == prioridade)" />
-        <label class="@prioridade.Classe()" for="@idCampo">@prioridade.Nome()</label>
+        <label class="@prioridade.Classe()" for="@idCampo"><span class="prioridade-ponto" aria-hidden="true"></span>@prioridade.Nome()</label>
     }
 </div>
