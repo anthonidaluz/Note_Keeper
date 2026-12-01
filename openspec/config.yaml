@@ -1,0 +1,39 @@
+schema: spec-driven
+
+context: |
+  Escreva todos os artefatos (proposal, specs, design, tasks) em português do Brasil.
+  Requisitos e decisões de base estão em docs/prd.md e docs/tdd.md; ao concluir uma mudança, atualize esses documentos.
+  Cada mudança é implementada numa branch feature/<nome> criada a partir do main e integrada com merge --no-ff; commits em português no padrão conventional commits.
+  Interface limpa e minimalista no estilo Google Keep: sem gradientes, brilhos ou animações decorativas; azul #2347b5 como única cor de ação.
+  Toda mudança precisa de testes MSTest (unitários no Domínio/Aplicação, integração na Infraestrutura com SQL Server).
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+# Example:
+#   context: |
+#     Designs and tasks must cover Windows, macOS, and Linux
+#     Write all artifacts in Spanish
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
