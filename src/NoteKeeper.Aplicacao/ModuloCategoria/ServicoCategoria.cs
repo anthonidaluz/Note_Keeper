@@ -8,7 +8,6 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
 {
     public const string MensagemNaoEncontrada = "Categoria não encontrada.";
     public const string MensagemTituloDuplicado = "Já existe uma categoria com este título.";
-    public const string MensagemOrdemInvalida = "A ordem das colunas está desatualizada. Atualize a página.";
 
     public async Task<Resultado<Guid>> CadastrarAsync(string? titulo)
     {
@@ -92,57 +91,12 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
         Dictionary<Guid, int> quantidades = await repositorioCategoria.ContarNotasPorCategoriaAsync();
         Dictionary<Guid, int> ativas = await repositorioCategoria.ContarNotasPorCategoriaAsync(somenteAtivas: true);
 
-        List<CategoriaDto> dtos = OrdenarComoNoQuadro(categorias)
+        List<CategoriaDto> dtos = categorias
+            .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
             .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id), ativas.GetValueOrDefault(c.Id)))
             .ToList();
 
         return Resultado.Ok(dtos);
-    }
-
-    /// <summary>
-    /// Reordena as colunas do quadro: a categoria de <paramref name="ids"/>[i] fica na posição i (RN11).
-    /// A lista precisa trazer exatamente as categorias existentes, para não gravar uma ordem desatualizada.
-    /// </summary>
-    public async Task<Resultado> ReordenarAsync(IReadOnlyList<Guid> ids)
-    {
-        List<Categoria> categorias = await repositorioCategoria.SelecionarTodosAsync();
-
-        if (ids.Count != categorias.Count || ids.Distinct().Count() != ids.Count
-            || !categorias.All(c => ids.Contains(c.Id)))
-        {
-            return Resultado.Falha(MensagemOrdemInvalida);
-        }
-
-        foreach (Categoria categoria in categorias)
-        {
-            categoria.DefinirPosicao(IndiceDe(ids, categoria.Id));
-
-            repositorioCategoria.Editar(categoria);
-        }
-
-        await unitOfWork.CommitAsync();
-
-        return Resultado.Ok();
-    }
-
-    /// <summary>
-    /// Ordem das colunas no quadro; no empate (dados antigos), pelo título.
-    /// </summary>
-    internal static IEnumerable<Categoria> OrdenarComoNoQuadro(IEnumerable<Categoria> categorias) => categorias
-        .OrderBy(c => c.Posicao)
-        .ThenBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase);
-
-    private static int IndiceDe(IReadOnlyList<Guid> ids, Guid id)
-    {
-        for (int i = 0; i < ids.Count; i++)
-        {
-            if (ids[i] == id)
-            {
-                return i;
-            }
-        }
-
-        return -1;
     }
 
     /// <summary>

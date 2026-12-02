@@ -65,9 +65,9 @@
 
                 <label for="ordenacao" class="ordenacao-rotulo">Ordenar</label>
                 <select class="form-select form-select-sm" id="ordenacao" name="ordenacao">
-                    <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.Prioridade)">Por prioridade</option>
-                    <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
-                    <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+                    <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Por prioridade</option>
+                    <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
+                    <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
                 </select>
                 <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
             </form>
@@ -100,11 +100,12 @@
                         </time>
                     </div>
 
-                    <h2 class="cartao-titulo text-break">
+                    <h2 class="cartao-titulo text-break @(nota.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
                         <a asp-action="Detalhes" asp-route-id="@nota.Id">@nota.TituloExibicao()</a>
                     </h2>
 
-                    @if (nota.Descricao is not null)
+                    @* Sem título, o título exibido já é o início da descrição: não repete o resumo. *@
+                    @if (nota.Descricao is not null && !nota.SemTituloProprio())
                     {
                         <p class="cartao-resumo">@nota.Descricao</p>
                     }

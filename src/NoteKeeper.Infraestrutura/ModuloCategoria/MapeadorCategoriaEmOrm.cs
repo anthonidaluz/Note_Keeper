@@ -20,9 +20,6 @@ public class MapeadorCategoriaEmOrm : IEntityTypeConfiguration<Categoria>
             .IsRequired()
             .HasMaxLength(Categoria.TamanhoMaximoTitulo);
 
-        builder.Property(c => c.Posicao)
-            .IsRequired();
-
         builder.Ignore(c => c.PossuiTitulo);
 
         // Único só entre as categorias com título: várias podem ficar sem nome (RN04).

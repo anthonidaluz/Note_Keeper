@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Mvc;
 using NoteKeeper.Aplicacao.Compartilhado;
 using NoteKeeper.Aplicacao.ModuloCategoria;
 using NoteKeeper.Aplicacao.ModuloNota;
-using NoteKeeper.Dominio.ModuloNota;
 using NoteKeeper.WebApp.Extensions;
 using NoteKeeper.WebApp.Models.Notas;
 
@@ -16,64 +15,7 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     {
         viewModel.Arquivadas = false;
 
-        FiltroNotas filtro = viewModel.ParaFiltro();
-
-        viewModel.Quadro = (await servicoNota.SelecionarQuadroAsync(filtro)).Valor;
-        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
-        viewModel.Notas = viewModel.Quadro?.Colunas.SelectMany(c => c.Notas).DistinctBy(n => n.Id).ToList() ?? [];
-
-        return View(viewModel);
-    }
-
-    /// <summary>
-    /// Movimentação por arrastar e soltar no quadro (RF15). JSON com antiforgery no header.
-    /// Responde 204, 404 (nota inexistente) ou 400 com a mensagem.
-    /// </summary>
-    [HttpPost("mover")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Mover([FromBody] MoverNotaRequisicao? requisicao)
-    {
-        if (requisicao is null)
-        {
-            return BadRequest(new { mensagem = "Movimentação inválida." });
-        }
-
-        Resultado resultado = await servicoNota.MoverAsync(new MoverNotaDto(
-            requisicao.NotaId,
-            requisicao.OrigemCategoriaId,
-            requisicao.DestinoCategoriaId,
-            requisicao.OrdemDestino));
-
-        if (resultado.Sucesso)
-        {
-            return NoContent();
-        }
-
-        object corpo = new { mensagem = string.Join(" ", resultado.Erros) };
-
-        return resultado.Erros.Contains(ServicoNota.MensagemNaoEncontrada) ? NotFound(corpo) : BadRequest(corpo);
-    }
-
-    /// <summary>
-    /// "Mover para…" do cartão (RF15): mesma movimentação sem arrastar, por formulário (teclado e sem JavaScript).
-    /// A nota vai para o fim da coluna escolhida. "sem" representa a coluna "Sem categoria".
-    /// </summary>
-    [HttpPost("mover-para/{id:guid}")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MoverPara(Guid id, string? origem, string? destino, string? urlRetorno)
-    {
-        Resultado resultado = await servicoNota.MoverAsync(new MoverNotaDto(id, ParaCategoria(origem), ParaCategoria(destino)));
-
-        if (resultado.Sucesso)
-        {
-            TempData["Sucesso"] = "Nota movida.";
-        }
-        else
-        {
-            TempData["Erro"] = string.Join(" ", resultado.Erros);
-        }
-
-        return Url.IsLocalUrl(urlRetorno) ? LocalRedirect(urlRetorno!) : RedirectToAction(nameof(Index));
+        return View(await CarregarListagemAsync(viewModel));
     }
 
     [HttpGet("arquivadas")]
@@ -274,8 +216,6 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
 
         return RedirectToAction(nameof(Detalhes), new { id });
     }
-
-    private static Guid? ParaCategoria(string? valor) => Guid.TryParse(valor, out Guid id) ? id : null;
 
     private static DadosNotaDto ParaDados(FormularioNotaViewModel viewModel) => new(
         viewModel.Titulo,

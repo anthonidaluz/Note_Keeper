@@ -29,7 +29,7 @@ public class FormularioNotaViewModel : IValidatableObject
     public List<Guid> CategoriasSelecionadas { get; set; } = [];
 
     /// <summary>
-    /// Página para onde voltar depois de salvar (ex.: o quadro, com os filtros). Só URLs locais são aceitas.
+    /// Página para onde voltar depois de salvar (ex.: a lista, com os filtros). Só URLs locais são aceitas.
     /// </summary>
     public string? UrlRetorno { get; set; }
 

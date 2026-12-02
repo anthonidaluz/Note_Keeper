@@ -20,7 +20,7 @@ public sealed class BarraLateralViewModel
     /// <summary>Valor de <c>?categoria=</c> da página atual (id, "sem" ou vazio).</summary>
     public string CategoriaSelecionada { get; init; } = string.Empty;
 
-    /// <summary>Página atual (caminho + query), para "+ Nova coluna" voltar ao mesmo lugar.</summary>
+    /// <summary>Página atual (caminho + query), para "+ Nova categoria" voltar ao mesmo lugar.</summary>
     public string UrlAtual { get; init; } = "/notas";
 
     /// <summary>Os atalhos de categoria filtram a lista em que a pessoa está: ativas ou arquivadas.</summary>
