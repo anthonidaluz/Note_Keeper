@@ -12,11 +12,13 @@
 }
 
 <form asp-action="Cadastrar" method="post" class="captura" data-captura aria-label="Criar uma nota">
+    <input type="hidden" name="UrlRetorno" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
     <div class="captura-linha">
         <i class="bi bi-pencil captura-icone" aria-hidden="true"></i>
         <label for="captura-titulo" class="visually-hidden">Título da nota</label>
         <input id="captura-titulo" name="Titulo" class="captura-titulo" placeholder="Criar uma nota…"
-               maxlength="100" required autocomplete="off" />    </div>
+               maxlength="100" autocomplete="off" />
+    </div>
 
     <div class="captura-detalhes">
         <div class="captura-interno">
@@ -36,7 +38,7 @@
 
                             <input type="checkbox" class="btn-check" id="@idCampo" name="CategoriasSelecionadas"
                                    value="@categoria.Id" checked="@(categoriaDoFiltro == categoria.Id)" />
-                            <label class="etiqueta-opcao" for="@idCampo">@categoria.Titulo</label>
+                            <label class="etiqueta-opcao" for="@idCampo">@categoria.NomeExibicao()</label>
                         }
                     </div>
                 }

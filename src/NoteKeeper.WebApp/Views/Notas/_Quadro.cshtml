@@ -1,0 +1,128 @@
+@model ListagemNotasViewModel
+
+@*
+    Quadro de notas ativas em colunas (RF14), no estilo do Trello:
+    - a caixa "Criar uma nota…" fica no topo, centralizada; sem notas nem categorias, só ela no centro;
+    - uma coluna por categoria (ordenável pela alça do cabeçalho) e "Sem categoria" por último;
+    - cartões arrastáveis entre colunas e, na ordem manual sem busca, dentro da coluna (quadro.js);
+    - tudo que muda dados também funciona por formulário, sem JavaScript.
+*@
+@{
+    QuadroDto quadro = Model.Quadro ?? new QuadroDto([], true);
+    FiltroNotas filtro = Model.ParaFiltro();
+
+    int quantidade = Model.Notas.Count;
+    bool somenteCriar = quantidade == 0 && Model.CategoriasDisponiveis.Count == 0 && !Model.PossuiFiltroAtivo;
+    bool podeReordenar = quadro.OrdemManual && filtro.Busca is null;
+    bool filtradoPorColuna = filtro.CategoriaId is not null || filtro.SemCategoria;
+
+    string urlAtual = $"{Context.Request.Path}{Context.Request.QueryString}";
+    string semFiltroUrl = Url.Action("Index")!;
+
+    string? nomeCategoria = filtro.SemCategoria
+        ? "sem categoria"
+        : Model.CategoriasDisponiveis.FirstOrDefault(c => c.Id == filtro.CategoriaId)?.NomeExibicao();
+
+    // "Mover para…" lista todas as colunas, mesmo quando o quadro mostra só uma.
+    List<DestinoMovimentacao> destinos = Model.CategoriasDisponiveis
+        .Select(c => new DestinoMovimentacao(c.Id.ToString(), c.NomeExibicao()))
+        .Append(new DestinoMovimentacao(ListagemNotasViewModel.ValorSemCategoria, ServicoNota.TituloSemCategoria))
+        .ToList();
+
+    ColunaQuadroViewModel ParaColuna(ColunaDto coluna) => new(coluna, destinos, urlAtual);
+}
+
+<div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")">
+    <h1 class="visually-hidden">Quadro de notas</h1>
+    <partial name="_Captura" model="Model" />
+
+    @if (!somenteCriar)
+    {
+        <div class="barra-quadro">
+            <p class="filtro-atual">
+                @if (Model.PossuiFiltroAtivo)
+                {
+                    @if (nomeCategoria is not null)
+                    {
+                        <span>Coluna: <strong>@nomeCategoria</strong></span>
+                    }
+                    @if (filtro.Busca is not null)
+                    {
+                        <span>Busca: <strong>“@filtro.Busca”</strong></span>
+                    }
+                    <span>@quantidade @(quantidade == 1 ? "nota" : "notas")</span>
+                    <a href="@semFiltroUrl">Limpar filtros</a>
+                }
+                else
+                {
+                    <span>@quantidade @(quantidade == 1 ? "nota" : "notas")</span>
+                }
+            </p>
+
+            <form method="get" class="ordenacao" data-envio-automatico>
+                @if (!string.IsNullOrEmpty(Model.Categoria))
+                {
+                    <input type="hidden" name="categoria" value="@Model.Categoria" />
+                }
+                @if (filtro.Busca is not null)
+                {
+                    <input type="hidden" name="busca" value="@filtro.Busca" />
+                }
+
+                <label for="ordenacao" class="ordenacao-rotulo">Ordenar</label>
+                <select class="form-select form-select-sm" id="ordenacao" name="ordenacao">
+                    <option value="@OrdenacaoNotas.Manual" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.Manual)">Ordem manual</option>
+                    <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.Prioridade)">Por prioridade</option>
+                    <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
+                    <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.OrdenacaoEfetiva == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+                </select>
+                <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
+            </form>
+        </div>
+
+        @if (!podeReordenar)
+        {
+            <p class="aviso-ordem" role="note">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                Para reordenar os cartões dentro de uma coluna, limpe a busca e use a ordem manual. Mover entre colunas continua disponível.
+            </p>
+        }
+
+        @if (quantidade == 0 && Model.PossuiFiltroAtivo)
+        {
+            <p class="vazio-simples">Nenhuma nota encontrada. Tente outro termo ou outra coluna.</p>
+        }
+    }
+</div>
+
+@if (!somenteCriar)
+{
+    <div class="quadro-colunas" data-quadro data-reordenar="@(podeReordenar ? "true" : "false")"
+         data-url-mover="@Url.Action("Mover", "Notas")" data-url-reordenar="@Url.Action("Reordenar", "Categorias")">
+        <div class="colunas-ordenaveis" data-colunas>
+            @foreach (ColunaDto coluna in quadro.Colunas.Where(c => !c.SemCategoria))
+            {
+                <partial name="_Coluna" model="ParaColuna(coluna)" />
+            }
+        </div>
+
+        @foreach (ColunaDto coluna in quadro.Colunas.Where(c => c.SemCategoria))
+        {
+            <partial name="_Coluna" model="ParaColuna(coluna)" />
+        }
+
+        @if (!filtradoPorColuna)
+        {
+            <details class="coluna-nova">
+                <summary><i class="bi bi-plus-lg" aria-hidden="true"></i> Adicionar coluna</summary>
+                <form asp-controller="Categorias" asp-action="Cadastrar" method="post" class="coluna-nova-form">
+                    <input type="hidden" name="UrlRetorno" value="@urlAtual" />
+                    <label for="nova-coluna" class="visually-hidden">Nome da nova coluna</label>
+                    <input type="text" id="nova-coluna" name="Titulo" class="form-control" maxlength="50"
+                           placeholder="Nome da coluna (opcional)" autocomplete="off" />
+                    <button type="submit" class="btn btn-primary btn-sm">Criar coluna</button>
+                </form>
+            </details>
+        }
+    </div>
+}

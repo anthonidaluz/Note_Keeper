@@ -58,6 +58,8 @@ public sealed record FiltroNotas
         {
             OrdenacaoNotas.MaisRecentes => notas.OrderByDescending(n => n.DataCriacao),
             OrdenacaoNotas.MaisAntigas => notas.OrderBy(n => n.DataCriacao),
+            // A ordem manual é por coluna e é aplicada na montagem do quadro; aqui fica a ordem de criação.
+            OrdenacaoNotas.Manual => notas.OrderBy(n => n.DataCriacao),
             _ => notas.OrderByDescending(n => n.Prioridade).ThenByDescending(n => n.DataCriacao)
         };
     }

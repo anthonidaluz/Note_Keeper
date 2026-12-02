@@ -1,49 +1,72 @@
 @model BarraLateralViewModel
 
+@*
+    Barra lateral em três grupos: navegação (Quadro, Arquivadas), colunas (categorias como atalho de filtro,
+    com a quantidade de notas ativas) e gerenciamento. Recolhida no desktop, mostra só os ícones:
+    cada link tem title e o rótulo fica em .indice-rotulo.
+*@
 @{
     string? Atual(bool ativo) => ativo ? "page" : null;
+    bool emArquivadas = Model.Secao == SecaoAtual.Arquivadas;
 }
 
 <nav class="indice" aria-label="Navegação principal">
     <ul class="indice-lista">
         <li>
-            <a asp-controller="Notas" asp-action="Index" aria-current="@Atual(Model.ListaAtiva(SecaoAtual.Notas))">
-                <i class="bi bi-journal-text" aria-hidden="true"></i> Notas
+            <a asp-controller="Notas" asp-action="Index" title="Quadro" aria-current="@Atual(Model.ListaAtiva(SecaoAtual.Notas))">
+                <i class="bi bi-kanban" aria-hidden="true"></i><span class="indice-rotulo">Quadro</span>
             </a>
         </li>
         <li>
-            <a asp-controller="Notas" asp-action="Arquivadas" aria-current="@Atual(Model.ListaAtiva(SecaoAtual.Arquivadas))">
-                <i class="bi bi-archive" aria-hidden="true"></i> Arquivadas
+            <a asp-controller="Notas" asp-action="Arquivadas" title="Arquivadas" aria-current="@Atual(Model.ListaAtiva(SecaoAtual.Arquivadas))">
+                <i class="bi bi-archive" aria-hidden="true"></i><span class="indice-rotulo">Arquivadas</span>
             </a>
         </li>
     </ul>
 
-    <h2 class="indice-titulo">
-        @(Model.Secao == SecaoAtual.Arquivadas ? "Arquivadas por categoria" : "Categorias")
-    </h2>
+    <div class="indice-grupo">
+        <h2 class="indice-titulo">@(emArquivadas ? "Arquivadas por coluna" : "Colunas")</h2>
 
-    <ul class="indice-lista indice-categorias">
-        @foreach (CategoriaDto categoria in Model.Categorias)
-        {
-            string valor = categoria.Id.ToString();
+        <ul class="indice-lista indice-categorias">
+            @foreach (CategoriaDto categoria in Model.Categorias)
+            {
+                string valor = categoria.Id.ToString();
+                string nome = categoria.NomeExibicao();
 
+                <li>
+                    <a asp-controller="Notas" asp-action="@Model.AcaoDosFiltros" asp-route-categoria="@valor" title="@nome"
+                       aria-current="@Atual(Model.CategoriaAtiva(valor))" class="@(categoria.Titulo.Length == 0 ? "sem-nome" : null)">
+                        <i class="bi bi-hash" aria-hidden="true"></i>
+                        <span class="indice-rotulo">@nome</span>
+                        @if (!emArquivadas)
+                        {
+                            <span class="indice-contador" aria-label="@categoria.QuantidadeNotasAtivas notas">@categoria.QuantidadeNotasAtivas</span>
+                        }
+                    </a>
+                </li>
+            }
             <li>
-                <a asp-controller="Notas" asp-action="@Model.AcaoDosFiltros" asp-route-categoria="@valor"
-                   aria-current="@Atual(Model.CategoriaAtiva(valor))">
-                    <span class="text-truncate">@categoria.Titulo</span>
+                <a asp-controller="Notas" asp-action="@Model.AcaoDosFiltros" asp-route-categoria="@ListagemNotasViewModel.ValorSemCategoria"
+                   title="Sem categoria" aria-current="@Atual(Model.CategoriaAtiva(ListagemNotasViewModel.ValorSemCategoria))">
+                    <i class="bi bi-inbox" aria-hidden="true"></i><span class="indice-rotulo">Sem categoria</span>
                 </a>
             </li>
-        }
-        <li>
-            <a asp-controller="Notas" asp-action="@Model.AcaoDosFiltros" asp-route-categoria="@ListagemNotasViewModel.ValorSemCategoria"
-               aria-current="@Atual(Model.CategoriaAtiva(ListagemNotasViewModel.ValorSemCategoria))" class="sem-categoria">
-                Sem categoria
-            </a>
-        </li>
-    </ul>
+        </ul>
 
-    <a class="indice-gerenciar" asp-controller="Categorias" asp-action="Index"
+        <details class="indice-nova" data-nova-coluna>
+            <summary title="Nova coluna"><i class="bi bi-plus-lg" aria-hidden="true"></i><span class="indice-rotulo">Nova coluna</span></summary>
+            <form asp-controller="Categorias" asp-action="Cadastrar" method="post" class="indice-nova-form">
+                <input type="hidden" name="UrlRetorno" value="@Model.UrlAtual" />
+                <label for="nova-coluna-lateral" class="visually-hidden">Nome da nova coluna</label>
+                <input type="text" id="nova-coluna-lateral" name="Titulo" class="form-control form-control-sm"
+                       maxlength="50" placeholder="Nome (opcional)" autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-sm">Criar</button>
+            </form>
+        </details>
+    </div>
+
+    <a class="indice-gerenciar" asp-controller="Categorias" asp-action="Index" title="Gerenciar categorias"
        aria-current="@Atual(Model.Secao == SecaoAtual.Categorias)">
-        <i class="bi bi-sliders2" aria-hidden="true"></i> Gerenciar categorias
+        <i class="bi bi-sliders2" aria-hidden="true"></i><span class="indice-rotulo">Gerenciar categorias</span>
     </a>
 </nav>

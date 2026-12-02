@@ -22,25 +22,13 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("NotaCategoria", b =>
-                {
-                    b.Property<Guid>("NotaId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("CategoriaId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("NotaId", "CategoriaId");
-
-                    b.HasIndex("CategoriaId");
-
-                    b.ToTable("NotaCategoria", (string)null);
-                });
-
             modelBuilder.Entity("NoteKeeper.Dominio.ModuloCategoria.Categoria", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Posicao")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
@@ -50,7 +38,8 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Titulo")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Titulo] <> ''");
 
                     b.ToTable("Categorias", (string)null);
                 });
@@ -73,6 +62,9 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<long>("PosicaoSemCategoria")
+                        .HasColumnType("bigint");
+
                     b.Property<int>("Prioridade")
                         .HasColumnType("int");
 
@@ -86,7 +78,25 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                     b.ToTable("Notas", (string)null);
                 });
 
-            modelBuilder.Entity("NotaCategoria", b =>
+            modelBuilder.Entity("NoteKeeper.Dominio.ModuloNota.NotaCategoria", b =>
+                {
+                    b.Property<Guid>("NotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("Posicao")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("NotaId", "CategoriaId");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.ToTable("NotaCategoria", (string)null);
+                });
+
+            modelBuilder.Entity("NoteKeeper.Dominio.ModuloNota.NotaCategoria", b =>
                 {
                     b.HasOne("NoteKeeper.Dominio.ModuloCategoria.Categoria", null)
                         .WithMany()

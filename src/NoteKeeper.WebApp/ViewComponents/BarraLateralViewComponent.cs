@@ -29,7 +29,8 @@ public class BarraLateralViewComponent(
                 ("Categorias", _) => SecaoAtual.Categorias,
                 _ => SecaoAtual.Nenhuma
             },
-            CategoriaSelecionada = Request.Query["categoria"].ToString()
+            CategoriaSelecionada = Request.Query["categoria"].ToString(),
+            UrlAtual = $"{Request.Path}{Request.QueryString}"
         };
 
         return View(viewModel);

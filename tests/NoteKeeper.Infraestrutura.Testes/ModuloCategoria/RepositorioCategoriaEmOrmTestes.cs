@@ -54,6 +54,35 @@ public sealed class RepositorioCategoriaEmOrmTestes
     }
 
     [TestMethod]
+    public async Task Indice_unico_deve_permitir_varias_categorias_sem_titulo()
+    {
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Categorias.AddRange(new Categoria(""), new Categoria(null));
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.AreEqual(2, await verificacao.Categorias.CountAsync(c => c.Titulo == ""));
+    }
+
+    [TestMethod]
+    public async Task Posicao_da_categoria_deve_ser_persistida()
+    {
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            Categoria categoria = await dbContext.Categorias.SingleAsync(c => c.Id == pessoal.Id);
+            categoria.DefinirPosicao(7);
+            await dbContext.SaveChangesAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.AreEqual(7L, (await verificacao.Categorias.SingleAsync(c => c.Id == pessoal.Id)).Posicao);
+    }
+
+    [TestMethod]
     public async Task Indice_unico_deve_impedir_titulo_repetido_com_outra_caixa()
     {
         await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();

@@ -12,5 +12,8 @@ public enum OrdenacaoNotas
     MaisRecentes = 1,
 
     /// <summary>Data de criação, da mais antiga para a mais recente.</summary>
-    MaisAntigas = 2
+    MaisAntigas = 2,
+
+    /// <summary>Ordem definida pelo usuário ao arrastar os cartões, em cada coluna do quadro (padrão do quadro).</summary>
+    Manual = 3
 }

@@ -1,9 +1,12 @@
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f4f5f7" />
+    @* Token antiforgery para as chamadas do quadro (arrastar e soltar), enviado no header RequestVerificationToken. *@
+    <meta name="token-antiforgery" content="@Antiforgery.GetAndStoreTokens(Context).RequestToken" />
     <title>@ViewData["Title"] – NoteKeeper</title>
     @* Aplica a preferência da barra lateral antes de desenhar a página, para não piscar. *@
     <script>

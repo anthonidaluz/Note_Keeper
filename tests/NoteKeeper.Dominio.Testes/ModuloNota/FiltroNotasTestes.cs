@@ -126,6 +126,14 @@ public sealed class FiltroNotasTestes
     }
 
     [TestMethod]
+    public void Ordem_manual_deve_trazer_as_notas_por_ordem_de_criacao()
+    {
+        List<Nota> resultado = Aplicar(new FiltroNotas { Ordenacao = OrdenacaoNotas.Manual });
+
+        CollectionAssert.AreEqual(new[] { relatorio, mercado, ideia, viagem }, resultado);
+    }
+
+    [TestMethod]
     public void Filtro_de_arquivadas_nao_deve_trazer_notas_ativas()
     {
         List<Nota> resultado = Aplicar(new FiltroNotas { Arquivadas = true });

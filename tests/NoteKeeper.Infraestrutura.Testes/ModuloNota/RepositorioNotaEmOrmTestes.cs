@@ -137,6 +137,104 @@ public sealed class RepositorioNotaEmOrmTestes
         Assert.AreEqual(2, await verificacao.Categorias.CountAsync());
     }
 
+    [TestMethod]
+    public async Task Mover_e_reordenar_deve_persistir_a_troca_de_coluna_e_as_posicoes()
+    {
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            RepositorioNotaEmOrm repositorio = new(dbContext);
+            Nota nota = (await repositorio.SelecionarPorIdAsync(relatorio.Id))!;
+            Categoria destino = await dbContext.Categorias.SingleAsync(c => c.Id == pessoal.Id);
+            Categoria origem = nota.Categorias.Single(c => c.Id == trabalho.Id);
+
+            Assert.IsEmpty(nota.MoverEntreCategorias(origem, destino));
+
+            // A nota movida ainda não foi salva na coluna de destino: o repositório precisa enxergar o vínculo novo.
+            await repositorio.DefinirOrdemAsync(pessoal.Id, [relatorio.Id, viagem.Id, mercado.Id]);
+
+            await dbContext.CommitAsync();
+        }
+
+        Dictionary<Guid, long> posicoes = await PosicoesDaColunaAsync(pessoal.Id);
+
+        CollectionAssert.AreEqual(Ids(relatorio, viagem, mercado), posicoes.OrderBy(p => p.Value).Select(p => p.Key).ToArray());
+        Assert.AreEqual(0L, posicoes[relatorio.Id]);
+        Assert.IsFalse((await PosicoesDaColunaAsync(trabalho.Id)).ContainsKey(relatorio.Id));
+    }
+
+    [TestMethod]
+    public async Task Nota_nova_deve_entrar_no_fim_de_uma_coluna_reordenada()
+    {
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            await new RepositorioNotaEmOrm(dbContext).DefinirOrdemAsync(trabalho.Id, [viagem.Id, relatorio.Id]);
+            await dbContext.CommitAsync();
+        }
+
+        Nota nova;
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            Categoria categoria = await dbContext.Categorias.SingleAsync(c => c.Id == trabalho.Id);
+            nova = new Nota("Nova", null, Prioridade.Baixa, [categoria]);
+            dbContext.Notas.Add(nova);
+            await dbContext.CommitAsync();
+        }
+
+        Dictionary<Guid, long> posicoes = await PosicoesDaColunaAsync(trabalho.Id);
+
+        CollectionAssert.AreEqual(Ids(viagem, relatorio, nova), posicoes.OrderBy(p => p.Value).Select(p => p.Key).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Ordem_de_sem_categoria_deve_ficar_na_propria_nota()
+    {
+        Nota outra = CriarNota("Outra ideia", null, Prioridade.Baixa);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(outra);
+            await dbContext.CommitAsync();
+        }
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            await new RepositorioNotaEmOrm(dbContext).DefinirOrdemAsync(null, [outra.Id, ideia.Id]);
+            await dbContext.CommitAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.AreEqual(0L, (await verificacao.Notas.SingleAsync(n => n.Id == outra.Id)).PosicaoSemCategoria);
+        Assert.AreEqual(1L, (await verificacao.Notas.SingleAsync(n => n.Id == ideia.Id)).PosicaoSemCategoria);
+    }
+
+    [TestMethod]
+    public async Task Nota_so_com_descricao_deve_ser_salva()
+    {
+        Nota semTitulo = new(null, "Só a descrição", Prioridade.Media);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(semTitulo);
+            await dbContext.CommitAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.AreEqual(string.Empty, (await verificacao.Notas.SingleAsync(n => n.Id == semTitulo.Id)).Titulo);
+    }
+
+    private static async Task<Dictionary<Guid, long>> PosicoesDaColunaAsync(Guid categoriaId)
+    {
+        await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();
+
+        List<NotaCategoria> vinculos = await new RepositorioNotaEmOrm(dbContext)
+            .SelecionarPosicoesAsync(await dbContext.Notas.Select(n => n.Id).ToListAsync());
+
+        return vinculos.Where(v => v.CategoriaId == categoriaId).ToDictionary(v => v.NotaId, v => v.Posicao);
+    }
+
     private static async Task<List<Nota>> SelecionarAsync(FiltroNotas filtro)
     {
         await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();
