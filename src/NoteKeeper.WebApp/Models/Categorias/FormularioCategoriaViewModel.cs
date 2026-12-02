@@ -16,7 +16,7 @@ public class FormularioCategoriaViewModel
     public string? Titulo { get; set; }
 
     /// <summary>
-    /// Página para onde voltar depois de salvar (ex.: o quadro). Só URLs locais são aceitas.
+    /// Página para onde voltar depois de salvar (ex.: a barra lateral). Só URLs locais são aceitas.
     /// </summary>
     public string? UrlRetorno { get; set; }
 }

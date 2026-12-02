@@ -35,17 +35,6 @@ public sealed class CategoriaTestes
     }
 
     [TestMethod]
-    public void Categoria_nova_deve_ir_para_o_fim_do_quadro()
-    {
-        Categoria primeira = new("Casa");
-        primeira.DefinirPosicao(0);
-
-        Categoria nova = new("Trabalho");
-
-        Assert.IsGreaterThan(primeira.Posicao, nova.Posicao);
-    }
-
-    [TestMethod]
     [DataRow(1)]
     [DataRow(Categoria.TamanhoMaximoTitulo)]
     public void Deve_aceitar_titulo_nos_limites(int tamanho)

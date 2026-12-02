@@ -156,20 +156,16 @@ public sealed class ServicoCategoriaTestes
     }
 
     [TestMethod]
-    public async Task SelecionarTodos_deve_ordenar_pela_posicao_e_desempatar_pelo_titulo()
+    public async Task SelecionarTodos_deve_ordenar_por_titulo()
     {
-        Categoria trabalho = new("Trabalho");
-        Categoria estudos = new("estudos");
-        Categoria pessoal = new("Pessoal");
-        trabalho.DefinirPosicao(0);
-        estudos.DefinirPosicao(1);
-        pessoal.DefinirPosicao(1);
-        repositorio.Registros.AddRange([pessoal, estudos, trabalho]);
+        repositorio.Registros.Add(new Categoria("Trabalho"));
+        repositorio.Registros.Add(new Categoria("estudos"));
+        repositorio.Registros.Add(new Categoria("Pessoal"));
 
         Resultado<List<CategoriaDto>> resultado = await servico.SelecionarTodosAsync();
 
         CollectionAssert.AreEqual(
-            new[] { "Trabalho", "estudos", "Pessoal" },
+            new[] { "estudos", "Pessoal", "Trabalho" },
             resultado.Valor!.Select(c => c.Titulo).ToArray());
     }
 
@@ -181,34 +177,5 @@ public sealed class ServicoCategoriaTestes
 
         Assert.HasCount(2, repositorio.Registros);
         Assert.IsTrue(repositorio.Registros.All(c => c.Titulo.Length == 0));
-    }
-
-    [TestMethod]
-    public async Task Reordenar_deve_gravar_a_posicao_de_cada_coluna()
-    {
-        Categoria casa = new("Casa");
-        Categoria trabalho = new("Trabalho");
-        repositorio.Registros.AddRange([casa, trabalho]);
-
-        Resultado resultado = await servico.ReordenarAsync([trabalho.Id, casa.Id]);
-
-        Assert.IsTrue(resultado.Sucesso);
-        Assert.AreEqual(0L, trabalho.Posicao);
-        Assert.AreEqual(1L, casa.Posicao);
-        Assert.AreEqual(1, unitOfWork.Commits);
-    }
-
-    [TestMethod]
-    public async Task Reordenar_deve_recusar_lista_desatualizada()
-    {
-        Categoria casa = new("Casa");
-        Categoria trabalho = new("Trabalho");
-        repositorio.Registros.AddRange([casa, trabalho]);
-
-        Resultado resultado = await servico.ReordenarAsync([trabalho.Id]);
-
-        Assert.IsFalse(resultado.Sucesso);
-        Assert.AreEqual(ServicoCategoria.MensagemOrdemInvalida, resultado.Erros.Single());
-        Assert.AreEqual(0, unitOfWork.Commits);
     }
 }

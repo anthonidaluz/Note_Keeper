@@ -19,6 +19,6 @@ public interface IRepositorioCategoria : IRepositorio<Categoria>
     /// <summary>
     /// Quantidade de notas vinculadas a cada categoria, indexada pelo id da categoria (RF03, RF04).
     /// </summary>
-    /// <param name="somenteAtivas">Conta só as notas não arquivadas (contadores do quadro).</param>
+    /// <param name="somenteAtivas">Conta só as notas não arquivadas (contadores da barra lateral).</param>
     Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync(bool somenteAtivas = false);
 }

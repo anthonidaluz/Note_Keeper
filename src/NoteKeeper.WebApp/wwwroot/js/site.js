@@ -28,9 +28,9 @@
         atualizarEstadoBotao();
     });
 
-    // Com a barra recolhida (só ícones), "Nova coluna" primeiro expande a barra para mostrar o campo.
+    // Com a barra recolhida (só ícones), "Nova categoria" primeiro expande a barra para mostrar o campo.
     document.addEventListener('click', evento => {
-        const resumo = evento.target instanceof Element && evento.target.closest('[data-nova-coluna] > summary');
+        const resumo = evento.target instanceof Element && evento.target.closest('[data-nova-categoria] > summary');
 
         if (resumo && telaLarga.matches && raiz.classList.contains('lateral-recolhida')) {
             raiz.classList.remove('lateral-recolhida');

@@ -20,8 +20,6 @@ public static class ExibicaoExtensions
 
     public static string NomeExibicao(this CategoriaDaNotaDto categoria) => NomeCategoria(categoria.Titulo);
 
-    public static string NomeExibicao(this ColunaDto coluna) => NomeCategoria(coluna.Titulo);
-
     /// <summary>
     /// O título da nota; sem título, o início da descrição; sem os dois, "Sem título".
     /// </summary>

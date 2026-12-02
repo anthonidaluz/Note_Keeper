@@ -22,28 +22,7 @@ public class ListagemNotasViewModel
 
     public string? Busca { get; set; }
 
-    /// <summary>
-    /// Ordenação pedida na query string. Vazia = padrão da página: manual no quadro, por prioridade nas arquivadas.
-    /// </summary>
-    public OrdenacaoNotas? Ordenacao { get; set; }
-
-    /// <summary>
-    /// Ordenação aplicada. A manual só existe no quadro (notas ativas).
-    /// </summary>
-    public OrdenacaoNotas OrdenacaoEfetiva
-    {
-        get
-        {
-            OrdenacaoNotas padrao = Arquivadas ? OrdenacaoNotas.Prioridade : OrdenacaoNotas.Manual;
-
-            if (Ordenacao is not OrdenacaoNotas pedida || !Enum.IsDefined(pedida))
-            {
-                return padrao;
-            }
-
-            return Arquivadas && pedida == OrdenacaoNotas.Manual ? padrao : pedida;
-        }
-    }
+    public OrdenacaoNotas Ordenacao { get; set; } = OrdenacaoNotas.Prioridade;
 
     /// <summary>
     /// Definido pela action (listagem principal ou "Arquivadas"), nunca pela query string (RN08).
@@ -52,11 +31,6 @@ public class ListagemNotasViewModel
     public bool Arquivadas { get; set; }
 
     public List<NotaDto> Notas { get; set; } = [];
-
-    /// <summary>
-    /// Quadro em colunas (só nas notas ativas).
-    /// </summary>
-    public QuadroDto? Quadro { get; set; }
 
     public List<CategoriaDto> CategoriasDisponiveis { get; set; } = [];
 
@@ -93,7 +67,7 @@ public class ListagemNotasViewModel
             SemCategoria = semCategoria,
             CategoriaId = categoriaId,
             Busca = busca,
-            Ordenacao = OrdenacaoEfetiva
+            Ordenacao = Enum.IsDefined(Ordenacao) ? Ordenacao : OrdenacaoNotas.Prioridade
         };
     }
 }

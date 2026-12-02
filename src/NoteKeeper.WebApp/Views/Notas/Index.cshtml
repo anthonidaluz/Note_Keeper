@@ -1,12 +1,7 @@
 @model ListagemNotasViewModel
 
 @{
-    ViewData["Title"] = "Quadro";
+    ViewData["Title"] = "Notas";
 }
 
-<partial name="_Quadro" model="Model" />
-
-@section Scripts {
-    <script src="~/lib/sortablejs/Sortable.min.js"></script>
-    <script src="~/js/quadro.js" asp-append-version="true"></script>
-}
+<partial name="_Listagem" model="Model" />

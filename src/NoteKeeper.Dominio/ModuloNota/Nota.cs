@@ -9,9 +9,6 @@ public class Nota : EntidadeBase
     public const int TamanhoMaximoDescricao = 1000;
 
     public const string MensagemTituloOuDescricao = "Informe um título ou uma descrição.";
-    public const string MensagemForaDaColuna = "A nota não está mais nessa coluna. Atualize a página.";
-    public const string MensagemOutrasCategorias =
-        "Esta nota também está em outras colunas. Para deixá-la sem categoria, remova as outras categorias na edição.";
 
     public string Titulo { get; private set; } = string.Empty;
 
@@ -24,12 +21,6 @@ public class Nota : EntidadeBase
     public DateTime DataCriacao { get; private set; }
 
     public DateTime? DataAtualizacao { get; private set; }
-
-    /// <summary>
-    /// Ordem da nota na coluna "Sem categoria". Nasce com o instante atual (em ticks), o que a põe no fim;
-    /// reordenar a coluna regrava 0..n-1, sempre menores que qualquer valor em ticks.
-    /// </summary>
-    public long PosicaoSemCategoria { get; private set; } = DateTime.UtcNow.Ticks;
 
     public List<Categoria> Categorias { get; private set; } = [];
 
@@ -65,65 +56,6 @@ public class Nota : EntidadeBase
     public void Desarquivar()
     {
         DefinirArquivamento(false);
-    }
-
-    /// <summary>
-    /// Move a nota de uma coluna do quadro para outra (<c>null</c> = "Sem categoria") (RN11).
-    /// Troca só o vínculo com a origem pelo vínculo com o destino; as demais categorias continuam.
-    /// Se a nota já estiver no destino, apenas sai da origem.
-    /// </summary>
-    /// <returns>Os erros que impedem a movimentação; vazia quando a nota foi movida.</returns>
-    public List<string> MoverEntreCategorias(Categoria? origem, Categoria? destino)
-    {
-        if (origem?.Id == destino?.Id)
-        {
-            return [];
-        }
-
-        bool estaNaOrigem = origem is null
-            ? Categorias.Count == 0
-            : Categorias.Any(c => c.Id == origem.Id);
-
-        if (!estaNaOrigem)
-        {
-            return [MensagemForaDaColuna];
-        }
-
-        if (destino is null)
-        {
-            // Só cai em "Sem categoria" quem fica sem nenhuma categoria.
-            if (Categorias.Count > 1)
-            {
-                return [MensagemOutrasCategorias];
-            }
-
-            Categorias.Clear();
-            PosicaoSemCategoria = DateTime.UtcNow.Ticks;
-        }
-        else
-        {
-            if (origem is not null)
-            {
-                Categorias.RemoveAll(c => c.Id == origem.Id);
-            }
-
-            if (Categorias.All(c => c.Id != destino.Id))
-            {
-                Categorias.Add(destino);
-            }
-        }
-
-        DataAtualizacao = DateTime.Now;
-
-        return [];
-    }
-
-    /// <summary>
-    /// Define a ordem da nota na coluna "Sem categoria" (0 = topo).
-    /// </summary>
-    public void DefinirPosicaoSemCategoria(long posicao)
-    {
-        PosicaoSemCategoria = posicao;
     }
 
     /// <summary>

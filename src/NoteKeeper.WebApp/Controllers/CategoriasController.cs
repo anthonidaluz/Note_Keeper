@@ -24,8 +24,8 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
     }
 
     /// <summary>
-    /// Cria uma categoria (coluna do quadro). O nome é opcional (RN03). Vindo do quadro (<c>UrlRetorno</c>),
-    /// volta para ele, inclusive em caso de erro, com o aviso correspondente.
+    /// Cria uma categoria. O nome é opcional (RN03). Vindo de outra página (<c>UrlRetorno</c>, ex.: a barra lateral),
+    /// volta para ela, inclusive em caso de erro, com o aviso correspondente.
     /// </summary>
     [HttpPost("cadastrar")]
     [ValidateAntiForgeryToken]
@@ -45,7 +45,7 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
             return VoltarComErroOuFormulario(viewModel);
         }
 
-        TempData["Sucesso"] = $"Coluna \"{ExibicaoExtensions.NomeCategoria(viewModel.Titulo)}\" criada.";
+        TempData["Sucesso"] = $"Categoria \"{ExibicaoExtensions.NomeCategoria(viewModel.Titulo)}\" cadastrada com sucesso.";
 
         return VoltarPara(viewModel.UrlRetorno);
     }
@@ -64,7 +64,7 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
     }
 
     /// <summary>
-    /// Renomeia a categoria; vazio deixa a coluna "Sem nome". Também usado pelo cabeçalho editável do quadro.
+    /// Renomeia a categoria; vazio deixa a categoria "Sem nome".
     /// </summary>
     [HttpPost("editar/{id:guid}")]
     [ValidateAntiForgeryToken]
@@ -91,26 +91,9 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
             return VoltarComErroOuFormulario(viewModel);
         }
 
-        TempData["Sucesso"] = $"Coluna renomeada para \"{ExibicaoExtensions.NomeCategoria(viewModel.Titulo)}\".";
+        TempData["Sucesso"] = $"Categoria \"{ExibicaoExtensions.NomeCategoria(viewModel.Titulo)}\" editada com sucesso.";
 
         return VoltarPara(viewModel.UrlRetorno);
-    }
-
-    /// <summary>
-    /// Reordena as colunas do quadro (arrastar pelo cabeçalho). Recebe os ids de todas as categorias na nova ordem.
-    /// </summary>
-    [HttpPost("reordenar")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reordenar([FromBody] List<Guid>? ids)
-    {
-        Resultado resultado = await servicoCategoria.ReordenarAsync(ids ?? []);
-
-        if (!resultado.Sucesso)
-        {
-            return BadRequest(new { mensagem = string.Join(" ", resultado.Erros) });
-        }
-
-        return NoContent();
     }
 
     [HttpGet("excluir/{id:guid}")]
@@ -144,7 +127,7 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
     }
 
     /// <summary>
-    /// Vindo do quadro, volta para ele com o erro num aviso; senão, mostra o formulário com os erros.
+    /// Vindo de outra página, volta para ela com o erro num aviso; senão, mostra o formulário com os erros.
     /// </summary>
     private IActionResult VoltarComErroOuFormulario(FormularioCategoriaViewModel viewModel)
     {
