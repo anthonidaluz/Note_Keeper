@@ -1,0 +1,120 @@
+## ADDED Requirements
+
+### Requirement: Tema escuro minimalista
+A interface SHALL usar tema escuro: fundo cinza escuro, cartões e superfícies num cinza um pouco mais claro com borda sutil, texto claro, uma única família tipográfica sans-serif servida localmente e o roxo como única cor de ação (links, botão principal, foco, item selecionado). Os controles de formulário MUST seguir o tema escuro. A interface MUST NOT usar gradientes, brilhos ou animações que não sejam resposta a uma ação do usuário.
+
+#### Scenario: Página carregada sem decoração
+- **WHEN** o usuário abre qualquer página da aplicação
+- **THEN** nenhum elemento exibe gradiente, brilho ou animação de entrada automática
+- **AND** o fundo é cinza escuro, os cartões são um cinza um pouco mais claro e o botão principal usa o roxo
+
+#### Scenario: Fontes sem dependência externa
+- **WHEN** a página é carregada sem acesso à internet
+- **THEN** a tipografia é exibida corretamente a partir dos arquivos servidos pela própria aplicação
+
+### Requirement: Header numa linha só
+Todas as páginas SHALL exibir no topo um header numa única linha horizontal, centralizada, com a marca "RechKeeper", e as seções Notas e Arquivadas (a atual destacada). As seções MUST seguir o mesmo formato de pílula, com a mesma altura e borda, e o selecionado destacado em roxo. A interface MUST NOT ter barra lateral, campo de busca nem categorias.
+
+#### Scenario: Header centralizado e uniforme
+- **WHEN** o usuário abre qualquer página numa tela larga
+- **THEN** a marca e as seções aparecem centralizadas, as seções como pílulas do mesmo tamanho
+
+#### Scenario: Navegar pelo header
+- **WHEN** o usuário clica em "Arquivadas" no header
+- **THEN** a lista de arquivadas é exibida e "Arquivadas" aparece destacada
+
+#### Scenario: Header no celular
+- **WHEN** a página é aberta com 360 px de largura
+- **THEN** Notas e Arquivadas aparecem como ícones com rótulo acessível e nada rola na horizontal
+
+### Requirement: Caixa de criação central no mural
+A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "Criar uma nota…", que mostra só o título enquanto fechada e se abre ao clicar ou focar, revelando descrição e prioridade por cor. Sem JavaScript, a caixa MUST ficar sempre aberta. A nota MUST poder ser salva só com título ou só com descrição.
+
+#### Scenario: Abrir a caixa
+- **WHEN** o usuário clica em "Criar uma nota…"
+- **THEN** a caixa se expande mostrando descrição, prioridade e os botões "Fechar" e "Salvar nota"
+
+#### Scenario: Salvar pela caixa
+- **WHEN** o usuário preenche o título e pressiona Enter ou clica em "Salvar nota"
+- **THEN** a nota é criada e aparece no mural de cartões
+
+#### Scenario: Salvar só com descrição
+- **WHEN** o usuário deixa o título vazio, escreve uma descrição e salva
+- **THEN** a nota é criada e o cartão mostra o início da descrição no lugar do título
+
+#### Scenario: Fechar a caixa
+- **WHEN** o usuário pressiona Esc ou clica em "Fechar"
+- **THEN** a caixa volta ao estado fechado e os campos são limpos
+
+### Requirement: Mural vazio mostra só a caixa no centro
+Quando não houver notas ativas, a página de notas SHALL exibir somente a caixa de criação, centralizada vertical e horizontalmente na área de conteúdo, sem quantidade, ordenação ou mensagens extras.
+
+#### Scenario: Primeiro acesso
+- **WHEN** o usuário abre a página de notas sem nenhuma nota ativa e sem filtro
+- **THEN** apenas a caixa "Criar uma nota…" aparece, no centro da área de conteúdo
+
+### Requirement: Notas exibidas em mural de cartões
+As notas SHALL aparecer em cartões organizados em colunas que se ajustam à largura da tela, com cartões de alturas diferentes encaixados sem lacunas de linha. Cada cartão MUST mostrar prioridade, título (ou o início da descrição, quando não há título) início da descrição, data de criação e a ação de arquivar ou desarquivar.
+
+#### Scenario: Cartões de tamanhos diferentes
+- **WHEN** o mural tem notas com descrições de tamanhos variados
+- **THEN** cada coluna empilha os cartões com espaçamento uniforme, sem espaços vazios alinhados por linha
+
+#### Scenario: Conteúdo do cartão
+- **WHEN** o usuário vê um cartão
+- **THEN** ele mostra prioridade, título, início da descrição, data e o botão de arquivar ou desarquivar
+
+### Requirement: Cartão abre a edição
+Clicar em qualquer parte de um cartão, fora do botão de arquivar, SHALL abrir direto a edição da nota. Ao salvar ou cancelar, a pessoa MUST voltar para a mesma lista, com a mesma ordenação.
+
+#### Scenario: Clicar no cartão abre a edição
+- **WHEN** o usuário clica num cartão do mural
+- **THEN** a tela de edição da nota abre direto, com "Salvar alterações", "Cancelar" e "Excluir", e depois de salvar ele volta para a lista de onde veio
+
+#### Scenario: Ordem de leitura acessível
+- **WHEN** o usuário navega pelo mural com teclado ou leitor de tela
+- **THEN** os cartões são percorridos na ordem definida pela ordenação escolhida
+
+### Requirement: Indicador de prioridade discreto
+A prioridade SHALL ser exibida como um ponto colorido acompanhado do rótulo em texto: alta em vermelho, média em azul e baixa em verde. Na escolha (caixa de criação e formulário de edição) MUST haver uma bolinha da cor de cada prioridade com o nome visível. A informação MUST NOT depender só da cor.
+
+#### Scenario: Prioridade no cartão
+- **WHEN** uma nota de prioridade alta aparece no mural
+- **THEN** o cartão mostra um ponto vermelho e o texto "Alta"
+
+#### Scenario: Escolha de prioridade no formulário
+- **WHEN** o usuário escolhe a prioridade na caixa de criação ou no formulário de edição
+- **THEN** ele clica numa bolinha vermelha, azul ou verde, cada uma com o nome ao lado, e a escolhida fica marcada
+
+### Requirement: Ordenação compacta acima do mural
+Quando houver notas, a página SHALL exibir acima do mural a quantidade de notas e um controle compacto de ordenação (por prioridade, mais recentes, mais antigas).
+
+#### Scenario: Trocar a ordenação
+- **WHEN** o usuário escolhe "Mais recentes"
+- **THEN** o mural é recarregado com as notas mais novas primeiro
+
+### Requirement: Páginas secundárias na mesma linguagem
+Os formulários de cadastro e edição, os detalhes da nota, as confirmações de exclusão, os avisos de ação e a página de erro SHALL seguir a mesma linguagem visual, com conteúdo numa coluna central de leitura confortável.
+
+#### Scenario: Aviso após ação
+- **WHEN** o usuário salva, arquiva ou exclui algo
+- **THEN** um aviso discreto confirma a ação e some sozinho, podendo ser fechado antes
+
+#### Scenario: Página de erro
+- **WHEN** o usuário acessa um endereço inexistente
+- **THEN** a página de erro aparece na mesma linguagem visual, com mensagem em português e link de volta para as notas
+
+### Requirement: Acessibilidade e responsividade
+A interface SHALL ter contraste mínimo AA (4,5:1 para texto), foco de teclado visível em todos os elementos interativos, o link "Pular para o conteúdo" e layout utilizável a partir de 360 px de largura. Animações em resposta a ações MUST respeitar a preferência de movimento reduzido.
+
+#### Scenario: Navegação por teclado
+- **WHEN** o usuário navega apenas com Tab
+- **THEN** todo elemento interativo recebe um contorno de foco visível
+
+#### Scenario: Tela de celular
+- **WHEN** a página é aberta com 360 px de largura
+- **THEN** o mural fica com uma coluna e não há rolagem horizontal
+
+#### Scenario: Movimento reduzido
+- **WHEN** o sistema do usuário pede movimento reduzido
+- **THEN** a caixa de criação abre e fecha sem animação

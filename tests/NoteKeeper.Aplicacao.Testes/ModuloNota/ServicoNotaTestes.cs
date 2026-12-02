@@ -1,7 +1,6 @@
 using NoteKeeper.Aplicacao.Compartilhado;
 using NoteKeeper.Aplicacao.ModuloNota;
 using NoteKeeper.Aplicacao.Testes.Fakes;
-using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.Aplicacao.Testes.ModuloNota;
@@ -10,64 +9,42 @@ namespace NoteKeeper.Aplicacao.Testes.ModuloNota;
 public sealed class ServicoNotaTestes
 {
     private RepositorioNotaFake repositorioNota = null!;
-    private RepositorioCategoriaFake repositorioCategoria = null!;
     private UnitOfWorkFake unitOfWork = null!;
     private ServicoNota servico = null!;
-
-    private Categoria trabalho = null!;
-    private Categoria pessoal = null!;
 
     [TestInitialize]
     public void Inicializar()
     {
         repositorioNota = new RepositorioNotaFake();
-        repositorioCategoria = new RepositorioCategoriaFake();
         unitOfWork = new UnitOfWorkFake();
-        servico = new ServicoNota(repositorioNota, repositorioCategoria, unitOfWork);
-
-        trabalho = new Categoria("Trabalho");
-        pessoal = new Categoria("Pessoal");
-        repositorioCategoria.Registros.AddRange([trabalho, pessoal]);
+        servico = new ServicoNota(repositorioNota, unitOfWork);
     }
 
     [TestMethod]
-    public async Task Cadastrar_deve_salvar_nota_com_categorias()
+    public async Task Cadastrar_deve_salvar_nota_valida()
     {
-        DadosNotaDto dados = new("Reunião", "Pauta", Prioridade.Alta, [trabalho.Id, pessoal.Id]);
-
-        Resultado<Guid> resultado = await servico.CadastrarAsync(dados);
+        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto("Reunião", "Pauta", Prioridade.Alta));
 
         Assert.IsTrue(resultado.Sucesso);
         Nota nota = repositorioNota.Registros.Single();
         Assert.AreEqual(resultado.Valor, nota.Id);
-        CollectionAssert.AreEquivalent(new[] { trabalho, pessoal }, nota.Categorias);
+        Assert.AreEqual("Pauta", nota.Descricao);
         Assert.AreEqual(1, unitOfWork.Commits);
     }
 
     [TestMethod]
-    public async Task Cadastrar_deve_permitir_nota_sem_categoria()
+    public async Task Cadastrar_deve_aceitar_nota_so_com_descricao()
     {
-        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto("Reunião", null, Prioridade.Baixa, []));
+        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto(null, "Comprar pão", Prioridade.Baixa));
 
         Assert.IsTrue(resultado.Sucesso);
-        Assert.IsEmpty(repositorioNota.Registros.Single().Categorias);
-    }
-
-    [TestMethod]
-    public async Task Cadastrar_deve_ignorar_categoria_repetida()
-    {
-        DadosNotaDto dados = new("Reunião", null, Prioridade.Baixa, [trabalho.Id, trabalho.Id]);
-
-        Resultado<Guid> resultado = await servico.CadastrarAsync(dados);
-
-        Assert.IsTrue(resultado.Sucesso);
-        Assert.HasCount(1, repositorioNota.Registros.Single().Categorias);
+        Assert.AreEqual(string.Empty, repositorioNota.Registros.Single().Titulo);
     }
 
     [TestMethod]
     public async Task Cadastrar_deve_falhar_com_dados_invalidos()
     {
-        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto("A", null, Prioridade.Baixa, []));
+        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto("  ", null, Prioridade.Baixa));
 
         Assert.IsFalse(resultado.Sucesso);
         Assert.IsEmpty(repositorioNota.Registros);
@@ -75,30 +52,17 @@ public sealed class ServicoNotaTestes
     }
 
     [TestMethod]
-    public async Task Cadastrar_deve_falhar_com_categoria_inexistente()
+    public async Task Editar_deve_alterar_dados()
     {
-        DadosNotaDto dados = new("Reunião", null, Prioridade.Baixa, [trabalho.Id, Guid.NewGuid()]);
-
-        Resultado<Guid> resultado = await servico.CadastrarAsync(dados);
-
-        Assert.IsFalse(resultado.Sucesso);
-        Assert.Contains(ServicoNota.MensagemCategoriaInexistente, resultado.Erros);
-        Assert.IsEmpty(repositorioNota.Registros);
-    }
-
-    [TestMethod]
-    public async Task Editar_deve_alterar_dados_e_categorias()
-    {
-        Nota nota = new("Reunião", null, Prioridade.Baixa, [trabalho]);
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
         repositorioNota.Registros.Add(nota);
 
         Resultado resultado = await servico.EditarAsync(
-            nota.Id, new DadosNotaDto("Reunião geral", "Pauta", Prioridade.Alta, [pessoal.Id]));
+            nota.Id, new DadosNotaDto("Reunião geral", "Pauta", Prioridade.Alta));
 
         Assert.IsTrue(resultado.Sucesso);
         Assert.AreEqual("Reunião geral", nota.Titulo);
         Assert.AreEqual(Prioridade.Alta, nota.Prioridade);
-        CollectionAssert.AreEquivalent(new[] { pessoal }, nota.Categorias);
         Assert.IsNotNull(nota.DataAtualizacao);
         Assert.AreEqual(1, unitOfWork.Commits);
     }
@@ -109,7 +73,7 @@ public sealed class ServicoNotaTestes
         Nota nota = new("Reunião", null, Prioridade.Baixa);
         repositorioNota.Registros.Add(nota);
 
-        Resultado resultado = await servico.EditarAsync(nota.Id, new DadosNotaDto("", null, Prioridade.Baixa, []));
+        Resultado resultado = await servico.EditarAsync(nota.Id, new DadosNotaDto("", null, Prioridade.Baixa));
 
         Assert.IsFalse(resultado.Sucesso);
         Assert.AreEqual(0, unitOfWork.Commits);
@@ -120,37 +84,22 @@ public sealed class ServicoNotaTestes
     public async Task Editar_deve_falhar_quando_nota_nao_existe()
     {
         Resultado resultado = await servico.EditarAsync(
-            Guid.NewGuid(), new DadosNotaDto("Reunião", null, Prioridade.Baixa, []));
+            Guid.NewGuid(), new DadosNotaDto("Reunião", null, Prioridade.Baixa));
 
         Assert.IsFalse(resultado.Sucesso);
         Assert.Contains(ServicoNota.MensagemNaoEncontrada, resultado.Erros);
     }
 
     [TestMethod]
-    public async Task Editar_deve_falhar_com_categoria_inexistente()
+    public async Task Excluir_deve_remover_nota()
     {
-        Nota nota = new("Reunião", null, Prioridade.Baixa, [trabalho]);
-        repositorioNota.Registros.Add(nota);
-
-        Resultado resultado = await servico.EditarAsync(
-            nota.Id, new DadosNotaDto("Reunião", null, Prioridade.Baixa, [Guid.NewGuid()]));
-
-        Assert.IsFalse(resultado.Sucesso);
-        Assert.Contains(ServicoNota.MensagemCategoriaInexistente, resultado.Erros);
-        CollectionAssert.AreEquivalent(new[] { trabalho }, nota.Categorias);
-    }
-
-    [TestMethod]
-    public async Task Excluir_deve_remover_nota_e_manter_categorias()
-    {
-        Nota nota = new("Reunião", null, Prioridade.Baixa, [trabalho]);
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
         repositorioNota.Registros.Add(nota);
 
         Resultado resultado = await servico.ExcluirAsync(nota.Id);
 
         Assert.IsTrue(resultado.Sucesso);
         Assert.IsEmpty(repositorioNota.Registros);
-        Assert.HasCount(2, repositorioCategoria.Registros);
         Assert.AreEqual(1, unitOfWork.Commits);
     }
 
@@ -218,18 +167,16 @@ public sealed class ServicoNotaTestes
     }
 
     [TestMethod]
-    public async Task SelecionarPorId_deve_retornar_nota_com_categorias_ordenadas()
+    public async Task SelecionarPorId_deve_retornar_nota()
     {
-        Nota nota = new("Reunião", "Pauta", Prioridade.Media, [trabalho, pessoal]);
+        Nota nota = new("Reunião", "Pauta", Prioridade.Media);
         repositorioNota.Registros.Add(nota);
 
         Resultado<NotaDto> resultado = await servico.SelecionarPorIdAsync(nota.Id);
 
         Assert.IsTrue(resultado.Sucesso);
         Assert.AreEqual("Reunião", resultado.Valor!.Titulo);
-        CollectionAssert.AreEqual(
-            new[] { "Pessoal", "Trabalho" },
-            resultado.Valor.Categorias.Select(c => c.Titulo).ToArray());
+        Assert.AreEqual("Pauta", resultado.Valor.Descricao);
     }
 
     [TestMethod]
@@ -250,17 +197,15 @@ public sealed class ServicoNotaTestes
     }
 
     [TestMethod]
-    public async Task Selecionar_deve_aplicar_filtro_de_categoria_busca_e_ordenacao()
+    public async Task Selecionar_deve_aplicar_busca_e_ordenacao()
     {
-        repositorioNota.Registros.Add(new Nota("Reunião de equipe", null, Prioridade.Alta, [trabalho]));
+        repositorioNota.Registros.Add(new Nota("Reunião de equipe", null, Prioridade.Alta));
         Thread.Sleep(5);
-        repositorioNota.Registros.Add(new Nota("Reunião com cliente", null, Prioridade.Baixa, [trabalho]));
-        repositorioNota.Registros.Add(new Nota("Reunião de condomínio", null, Prioridade.Alta, [pessoal]));
-        repositorioNota.Registros.Add(new Nota("Relatório", null, Prioridade.Media, [trabalho]));
+        repositorioNota.Registros.Add(new Nota("Reunião com cliente", null, Prioridade.Baixa));
+        repositorioNota.Registros.Add(new Nota("Relatório", null, Prioridade.Media));
 
         FiltroNotas filtro = new()
         {
-            CategoriaId = trabalho.Id,
             Busca = "reunião",
             Ordenacao = OrdenacaoNotas.MaisRecentes
         };

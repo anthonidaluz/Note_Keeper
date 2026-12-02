@@ -1,11 +1,11 @@
-# NoteKeeper
+# RechKeeper
 
-Aplicação web para criar e organizar anotações por **prioridade** e **categoria**, feita em ASP.NET Core MVC com Clean Architecture.
+Aplicação web para criar e organizar anotações por **prioridade**, no estilo do Google Keep, feita em ASP.NET Core MVC com Clean Architecture.
 
-- Notas com título, descrição, prioridade (Baixa, Média, Alta) e várias categorias.
-- Filtro por categoria (ou "Sem categoria"), busca no título e na descrição e ordenação por prioridade ou data.
-- Arquivamento, com uma visão "Arquivadas" que tem a mesma busca, filtro e ordenação.
-- Categorias com título único; excluir uma categoria só desvincula as notas.
+- Notas com título e/ou descrição e prioridade (Baixa, Média, Alta).
+- Ordenação por prioridade ou data.
+- Arquivamento, com uma visão "Arquivadas" que tem a mesma ordenação.
+- Interface em tema escuro, com a caixa "Criar uma nota…" e um mural de cartões.
 
 Os requisitos estão em [docs/prd.md](docs/prd.md) e as decisões técnicas em [docs/tdd.md](docs/tdd.md).
 

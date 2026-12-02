@@ -1,7 +1,7 @@
 namespace NoteKeeper.Dominio.ModuloNota;
 
 /// <summary>
-/// Critérios de consulta da listagem de notas: arquivamento (RN08), categoria (RF10),
+/// Critérios de consulta da listagem de notas: arquivamento (RN08),
 /// busca por texto (RF11) e ordenação (RF12).
 /// </summary>
 /// <remarks>
@@ -16,16 +16,6 @@ public sealed record FiltroNotas
     public bool Arquivadas { get; init; }
 
     /// <summary>
-    /// Categoria que a nota deve ter. Ignorada quando <see cref="SemCategoria"/> é <c>true</c>.
-    /// </summary>
-    public Guid? CategoriaId { get; init; }
-
-    /// <summary>
-    /// Lista só as notas que não têm nenhuma categoria.
-    /// </summary>
-    public bool SemCategoria { get; init; }
-
-    /// <summary>
     /// Texto procurado no título e na descrição, sem diferenciar maiúsculas/minúsculas.
     /// </summary>
     public string? Busca { get; init; }
@@ -35,15 +25,6 @@ public sealed record FiltroNotas
     public IQueryable<Nota> Aplicar(IQueryable<Nota> notas)
     {
         notas = notas.Where(n => n.Arquivada == Arquivadas);
-
-        if (SemCategoria)
-        {
-            notas = notas.Where(n => !n.Categorias.Any());
-        }
-        else if (CategoriaId is Guid categoriaId)
-        {
-            notas = notas.Where(n => n.Categorias.Any(c => c.Id == categoriaId));
-        }
 
         if (!string.IsNullOrWhiteSpace(Busca))
         {

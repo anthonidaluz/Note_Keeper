@@ -1,8 +1,8 @@
-# NoteKeeper — TDD (Technical Design Document)
+# RechKeeper — TDD (Technical Design Document)
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 29/11/2026: **MVP concluído** (fases 0 a 5).
+> Última atualização: 02/12/2026: entrega final (RechKeeper): interface estilo Google Keep em tema escuro, header numa linha, categorias removidas (migration `RemoveCategorias`).
 
 ---
 
@@ -14,11 +14,11 @@
 | Tipo de aplicação | ASP.NET Core MVC (Razor Views) |
 | Persistência | SQL Server + Entity Framework Core (Code First, migrations) |
 | Arquitetura | Clean Architecture |
-| UI | Bootstrap 5 + Bootstrap Icons 1.13.1 (servidos localmente em `wwwroot/lib`, sem CDN) |
+| UI | Bootstrap 5 + Bootstrap Icons 1.13.1; fonte Instrument Sans (variável, OFL). Tudo servido localmente em `wwwroot/lib`, sem CDN |
 | Testes | MSTest (unitários de domínio e aplicação; integração da infraestrutura com SQL Server) |
 | Autenticação | Nenhuma no MVP |
 | Identificadores | `Guid`, gerado na aplicação |
-| Exclusão | Física (nota); desvinculação em cascata (categoria) |
+| Exclusão | Física |
 
 ---
 
@@ -31,21 +31,14 @@
 | Campo | Tipo | Regras |
 |---|---|---|
 | `Id` | `Guid` | Gerado na criação |
-| `Titulo` | `string` | Obrigatório, 2 a 100 caracteres (RN01, RN02) |
+| `Titulo` | `string` | Até 100 caracteres; vazio permitido se houver descrição (RN01, RN02) |
 | `Descricao` | `string?` | Opcional, até 1000 caracteres (RN02) |
 | `Prioridade` | `Prioridade` (enum) | Obrigatório: `Baixa`, `Media`, `Alta` |
 | `Arquivada` | `bool` | Padrão `false` (RN08) |
 | `DataCriacao` | `DateTime` | Definida na criação, imutável (RN09) |
 | `DataAtualizacao` | `DateTime?` | Atualizada a cada edição (RN09) |
-| `Categorias` | `List<Categoria>` | 0..N, sem repetição (RN05) |
 
-#### Categoria
-
-| Campo | Tipo | Regras |
-|---|---|---|
-| `Id` | `Guid` | Gerado na criação |
-| `Titulo` | `string` | Obrigatório, 2 a 50 caracteres, **único** sem diferenciar maiúsculas/minúsculas (RN01, RN03, RN04) |
-| `Notas` | `List<Nota>` | 0..N |
+`Validar()` recusa a nota sem título e sem descrição com `MensagemTituloOuDescricao`.
 
 #### Enum `Prioridade`
 
@@ -61,23 +54,16 @@ O valor numérico permite ordenar diretamente (Alta → Baixa).
 public enum OrdenacaoNotas { Prioridade = 0, MaisRecentes = 1, MaisAntigas = 2 }
 ```
 
-`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `CategoriaId`, `SemCategoria`, `Busca` e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
+`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `Busca` e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
 
-- no repositório EF Core, é traduzido para SQL (`EXISTS` para categoria, `LIKE` parametrizado para a busca, `ORDER BY`);
+- no repositório EF Core, é traduzido para SQL (`LIKE` parametrizado para a busca, `ORDER BY`);
 - nos testes, roda em memória sobre os repositórios simulados.
 
-Assim as regras de filtro (RF10–RF13) ficam num só lugar e são testadas nos dois cenários.
+Assim as regras de listagem (RF12, RF13) ficam num só lugar e são testadas nos dois cenários.
 
-### 2.2 Relacionamento
+### 2.2 Categorias (removidas)
 
-```
-Nota  N ─────── N  Categoria
-        (NotaCategoria)
-```
-
-- Tabela de junção `NotaCategoria (NotaId, CategoriaId)`, configurada pelo EF Core (skip navigation).
-- Excluir uma categoria remove em cascata os registros de junção; as notas continuam existindo (RN07).
-- Excluir uma nota remove os vínculos dela; as categorias continuam existindo.
+As categorias (entidade `Categoria`, junção `NotaCategoria`, CRUD e filtro) existiram até a entrega final e foram removidas. A migration `RemoveCategorias` apaga as tabelas `NotaCategoria` e `Categorias`.
 
 ---
 
@@ -114,12 +100,11 @@ WebApp ──► Aplicacao ──► Dominio
 
 ## 4. Persistência
 
-- `NoteKeeperDbContext` com `DbSet<Nota>` e `DbSet<Categoria>`.
+- `NoteKeeperDbContext` com `DbSet<Nota>`.
 - Configurações com `IEntityTypeConfiguration<T>`:
-  - `Titulo` com `HasMaxLength` e `IsRequired`.
-  - Índice único em `Categoria.Titulo`.
+  - `Titulo` com `HasMaxLength` e `IsRequired` (texto vazio quando não há título).
   - `Prioridade` guardada como `int`.
-  - Muitos-para-muitos `Nota` ↔ `Categoria` com tabela `NotaCategoria` e `OnDelete(Cascade)` na junção.
+- Migrations: `AdicionaCategorias` e `AdicionaNotas` (MVP) e `RemoveCategorias` (entrega final), que apaga as tabelas de categorias.
 - Connection string em `appsettings.json` (LocalDB em desenvolvimento) e segredos via User Secrets, se necessário.
 - Migrations aplicadas por `dotnet ef database update` (ou automaticamente em Development).
 
@@ -128,7 +113,7 @@ WebApp ──► Aplicacao ──► Dominio
 ## 5. Validação
 
 - **Domínio:** a entidade valida as próprias invariantes (método `Validar()` retornando a lista de erros).
-- **Aplicação:** regras que dependem do banco (unicidade do título da categoria, RN04).
+- **Aplicação:** os serviços aplicam as validações do domínio e confirmam ou desfazem a unidade de trabalho.
 - **WebApp:** Data Annotations nos ViewModels para validação no cliente (jQuery Validation, que já vem no template).
 
 ---
@@ -137,30 +122,35 @@ WebApp ──► Aplicacao ──► Dominio
 
 | Tela | Rota |
 |---|---|
-| Lista de notas (filtro, busca, ordenação) | `/notas` |
+| Lista de notas (ordenação) | `/notas` |
 | Notas arquivadas | `/notas/arquivadas` |
 | Cadastrar / Editar nota | `/notas/cadastrar`, `/notas/editar/{id}` |
 | Detalhes da nota | `/notas/detalhes/{id}` |
 | Confirmar exclusão de nota | `/notas/excluir/{id}` |
-| Lista de categorias | `/categorias` |
-| Cadastrar / Editar categoria | `/categorias/cadastrar`, `/categorias/editar/{id}` |
-| Confirmar exclusão de categoria | `/categorias/excluir/{id}` |
 | Arquivar / desarquivar (POST) | `/notas/arquivar/{id}`, `/notas/desarquivar/{id}` |
 | Página de erro | `/erro` (exceção não tratada) e `/erro/{codigo}` (re-execução de 404, 400, 405...) |
 
 - Todas as ações que alteram dados são `POST` com token antiforgery (`[ValidateAntiForgeryToken]`).
-- Arquivar/desarquivar recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à listagem com os filtros sem abrir brecha de *open redirect*.
+- Arquivar/desarquivar e cadastrar nota recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à página de origem com os filtros sem abrir brecha de *open redirect*.
 - `UseStatusCodePagesWithReExecute("/erro/{0}")` mostra a página amigável mantendo o código HTTP original. Em produção, `UseExceptionHandler("/erro")` trata exceções (em Development fica a página de exceção do ASP.NET).
-- O link do menu da seção atual fica destacado (`active` + `aria-current="page"`).
-Classes Bootstrap da prioridade: **Alta** → `bg-danger`, **Média** → `bg-warning`, **Baixa** → `bg-secondary`.
+- Sem barra lateral nem busca: o header (`_Layout`) é uma linha só, centralizada (`BarraSuperiorViewComponent`): a marca e as seções Notas e Arquivadas em pílulas `.chip` (`aria-current="page"` na atual; em telas estreitas, só ícones com `aria-label`).
+- Acima do mural, só a quantidade e a ordenação (formulário próprio), e só quando há notas. O filtro ainda aceita `?busca=`, mas a interface não tem campo de busca.
+- Clicar no cartão abre `/notas/editar/{id}?urlRetorno=…` (o link do título cobre o cartão inteiro com `::after`; o botão de arquivar fica por cima). Salvar ou cancelar volta para a `urlRetorno`, aceita só se for local; sem ela, volta para `/notas`. A edição tem o link "Excluir".
+- Favicon: `wwwroot/favicon.svg` (R escuro sobre roxo), com `favicon.ico` (16, 32 e 48 px) para navegadores antigos.
+- Quadro de cartões em alvenaria (`_Listagem`, usado por Notas e Arquivadas): sem JavaScript é um CSS Grid simples; com JavaScript (`site.js`) usa linhas de 1px e cada cartão recebe `grid-row-end: span N` pela própria altura (recalculado com `ResizeObserver`). A ordem do HTML continua sendo a da ordenação, lida por linha. Nota sem título mostra o início da descrição no lugar do título.
+- `/` redireciona para `/notas`. A caixa "Criar uma nota…" envia para `POST /notas/cadastrar`; sem JavaScript ela fica sempre aberta.
+
+Classes CSS da prioridade (bolinha colorida + rótulo): **Alta** → `prioridade-alta` (vermelho), **Média** → `prioridade-media` (azul), **Baixa** → `prioridade-baixa` (verde). A escolha de prioridade (`_EscolhaPrioridade`) usa rádios com uma bolinha por opção.
+
+O visual usa tokens em `wwwroot/css/site.css`, em tema escuro: fundo `#1e1f22`, superfície `#28292d`, texto `#e8eaed` e ação em roxo `#c58af9`, com texto `#202124` por cima. O `<html>` tem `data-bs-theme="dark"` para os controles do Bootstrap seguirem o tema. Os raios seguem a função: 16px na caixa de criação (o único elemento com sombra), 10px nos cartões e 8px nos controles. Movimento só como resposta a uma ação (abrir a caixa, avisos), desligado com `prefers-reduced-motion`. Contraste de texto AA (mínimo 4,5:1).
 
 ---
 
 ## 7. Testes
 
-- **Domínio:** validações de título, descrição e prioridade; associação/remoção de categorias; arquivamento.
-- **Aplicação:** unicidade de categoria, exclusão de categoria desvinculando notas, filtro, busca e ordenação.
-- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a unicidade do título sem diferenciar maiúsculas (consulta e índice único), a contagem de notas por categoria, a cascata da tabela de junção e a sincronização das categorias na edição. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
+- **Domínio:** validações (título ou descrição, tamanhos, prioridade); arquivamento; `FiltroNotas` em memória.
+- **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados.
+- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão e a nota só com descrição. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
 
 ---
 
@@ -177,7 +167,12 @@ Classes Bootstrap da prioridade: **Alta** → `bg-danger`, **Média** → `bg-wa
 
 Todas as fases estão concluídas. Cada fase foi desenvolvida numa branch `feature/fase-N-<nome>` e integrada no `main` com merge `--no-ff`.
 
-Pós-MVP: autenticação com ASP.NET Identity.
+Pós-MVP:
+
+- OpenSpec para desenvolvimento orientado a especificações (branch `feature/openspec-setup`);
+- interface estilo Google Keep em tema escuro, com header numa linha no lugar da barra lateral, nota só com descrição, cores novas de prioridade e remoção das categorias (branch `feature/entrega-final`, change OpenSpec `entrega-final`), a entrega final do projeto, que também renomeia a aplicação para RechKeeper (os nomes técnicos, como a solução `NoteKeeper.slnx`, os namespaces e o banco `NoteKeeperDb`, continuam).
+
+Próximo: autenticação com ASP.NET Identity.
 
 ---
 

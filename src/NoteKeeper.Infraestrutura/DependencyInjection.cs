@@ -2,9 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NoteKeeper.Dominio.Compartilhado;
-using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
-using NoteKeeper.Infraestrutura.ModuloCategoria;
 using NoteKeeper.Infraestrutura.ModuloNota;
 using NoteKeeper.Infraestrutura.Orm;
 
@@ -23,7 +21,6 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<NoteKeeperDbContext>());
 
-        services.AddScoped<IRepositorioCategoria, RepositorioCategoriaEmOrm>();
         services.AddScoped<IRepositorioNota, RepositorioNotaEmOrm>();
 
         return services;
