@@ -185,7 +185,11 @@
                 direction: 'horizontal',
                 ghostClass: 'coluna-fantasma',
 
+                onStart: () => quadro.classList.add('arrastando'),
+
                 onEnd: async evento => {
+                    quadro.classList.remove('arrastando');
+
                     if (evento.oldIndex === evento.newIndex) {
                         return;
                     }
