@@ -34,7 +34,7 @@ public sealed class ServicoCategoriaTestes
     [TestMethod]
     public async Task Cadastrar_deve_falhar_com_titulo_invalido()
     {
-        Resultado<Guid> resultado = await servico.CadastrarAsync("A");
+        Resultado<Guid> resultado = await servico.CadastrarAsync(new string('a', Categoria.TamanhoMaximoTitulo + 1));
 
         Assert.IsFalse(resultado.Sucesso);
         Assert.IsEmpty(repositorio.Registros);
@@ -156,16 +156,59 @@ public sealed class ServicoCategoriaTestes
     }
 
     [TestMethod]
-    public async Task SelecionarTodos_deve_ordenar_por_titulo()
+    public async Task SelecionarTodos_deve_ordenar_pela_posicao_e_desempatar_pelo_titulo()
     {
-        repositorio.Registros.Add(new Categoria("Trabalho"));
-        repositorio.Registros.Add(new Categoria("estudos"));
-        repositorio.Registros.Add(new Categoria("Pessoal"));
+        Categoria trabalho = new("Trabalho");
+        Categoria estudos = new("estudos");
+        Categoria pessoal = new("Pessoal");
+        trabalho.DefinirPosicao(0);
+        estudos.DefinirPosicao(1);
+        pessoal.DefinirPosicao(1);
+        repositorio.Registros.AddRange([pessoal, estudos, trabalho]);
 
         Resultado<List<CategoriaDto>> resultado = await servico.SelecionarTodosAsync();
 
         CollectionAssert.AreEqual(
-            new[] { "estudos", "Pessoal", "Trabalho" },
+            new[] { "Trabalho", "estudos", "Pessoal" },
             resultado.Valor!.Select(c => c.Titulo).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Cadastrar_deve_aceitar_varias_categorias_sem_nome()
+    {
+        Assert.IsTrue((await servico.CadastrarAsync("")).Sucesso);
+        Assert.IsTrue((await servico.CadastrarAsync(null)).Sucesso);
+
+        Assert.HasCount(2, repositorio.Registros);
+        Assert.IsTrue(repositorio.Registros.All(c => c.Titulo.Length == 0));
+    }
+
+    [TestMethod]
+    public async Task Reordenar_deve_gravar_a_posicao_de_cada_coluna()
+    {
+        Categoria casa = new("Casa");
+        Categoria trabalho = new("Trabalho");
+        repositorio.Registros.AddRange([casa, trabalho]);
+
+        Resultado resultado = await servico.ReordenarAsync([trabalho.Id, casa.Id]);
+
+        Assert.IsTrue(resultado.Sucesso);
+        Assert.AreEqual(0L, trabalho.Posicao);
+        Assert.AreEqual(1L, casa.Posicao);
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Reordenar_deve_recusar_lista_desatualizada()
+    {
+        Categoria casa = new("Casa");
+        Categoria trabalho = new("Trabalho");
+        repositorio.Registros.AddRange([casa, trabalho]);
+
+        Resultado resultado = await servico.ReordenarAsync([trabalho.Id]);
+
+        Assert.IsFalse(resultado.Sucesso);
+        Assert.AreEqual(ServicoCategoria.MensagemOrdemInvalida, resultado.Erros.Single());
+        Assert.AreEqual(0, unitOfWork.Commits);
     }
 }

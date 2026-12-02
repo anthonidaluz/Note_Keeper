@@ -1,7 +1,7 @@
 @model NotaDto
 
 @{
-    ViewData["Title"] = Model.Titulo;
+    ViewData["Title"] = Model.TituloExibicao();
     ViewData["ComTexto"] = true;
     string formato = "d 'de' MMMM 'de' yyyy', às' HH:mm";
 }
@@ -23,7 +23,7 @@
     <article class="folha folha-corpo">
         <partial name="_BadgePrioridade" model="Model.Prioridade" />
 
-        <h1 class="detalhe-titulo">@Model.Titulo</h1>
+        <h1 class="detalhe-titulo">@Model.TituloExibicao()</h1>
 
         <p class="detalhe-datas">
             Criada em @Model.DataCriacao.ToString(formato)

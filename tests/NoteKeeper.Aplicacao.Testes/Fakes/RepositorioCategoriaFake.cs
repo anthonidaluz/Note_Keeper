@@ -43,7 +43,7 @@ internal sealed class RepositorioCategoriaFake : IRepositorioCategoria
         return Task.FromResult(Registros.Where(c => conjunto.Contains(c.Id)).ToList());
     }
 
-    public Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync()
+    public Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync(bool somenteAtivas = false)
     {
         return Task.FromResult(new Dictionary<Guid, int>(QuantidadesNotas));
     }

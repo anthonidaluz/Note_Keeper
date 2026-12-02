@@ -26,10 +26,10 @@ public class RepositorioCategoriaEmOrm(NoteKeeperDbContext contexto)
             .ToListAsync();
     }
 
-    public async Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync()
+    public async Task<Dictionary<Guid, int>> ContarNotasPorCategoriaAsync(bool somenteAtivas = false)
     {
         return await registros
-            .Select(c => new { c.Id, Quantidade = c.Notas.Count })
+            .Select(c => new { c.Id, Quantidade = c.Notas.Count(n => !somenteAtivas || !n.Arquivada) })
             .ToDictionaryAsync(x => x.Id, x => x.Quantidade);
     }
 }

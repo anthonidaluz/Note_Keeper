@@ -31,28 +31,35 @@ public sealed class NotaTestes
     [DataRow("")]
     [DataRow("   ")]
     [DataRow(null)]
-    public void Deve_exigir_titulo(string? titulo)
+    public void Deve_exigir_titulo_ou_descricao(string? titulo)
     {
-        Nota nota = new(titulo!, null, Prioridade.Baixa);
+        Nota nota = new(titulo, "   ", Prioridade.Baixa);
 
         List<string> erros = nota.Validar();
 
         Assert.HasCount(1, erros);
-        Assert.AreEqual("O título é obrigatório.", erros[0]);
+        Assert.AreEqual(Nota.MensagemTituloOuDescricao, erros[0]);
     }
 
     [TestMethod]
-    [DataRow(1)]
-    [DataRow(Nota.TamanhoMaximoTitulo + 1)]
-    public void Deve_rejeitar_titulo_fora_dos_limites(int tamanho)
+    public void Deve_aceitar_nota_so_com_descricao()
     {
-        Nota nota = new(new string('a', tamanho), null, Prioridade.Baixa);
+        Nota nota = new(null, "Comprar pão", Prioridade.Baixa);
+
+        Assert.IsEmpty(nota.Validar());
+        Assert.AreEqual(string.Empty, nota.Titulo);
+    }
+
+    [TestMethod]
+    public void Deve_rejeitar_titulo_maior_que_o_maximo()
+    {
+        Nota nota = new(new string('a', Nota.TamanhoMaximoTitulo + 1), null, Prioridade.Baixa);
 
         Assert.HasCount(1, nota.Validar());
     }
 
     [TestMethod]
-    [DataRow(Nota.TamanhoMinimoTitulo)]
+    [DataRow(1)]
     [DataRow(Nota.TamanhoMaximoTitulo)]
     public void Deve_aceitar_titulo_nos_limites(int tamanho)
     {
@@ -203,5 +210,96 @@ public sealed class NotaTestes
         nota.Atualizar("Reunião", null, Prioridade.Baixa, []);
 
         Assert.IsEmpty(nota.Categorias);
+    }
+
+    [TestMethod]
+    public void Mover_entre_colunas_deve_trocar_so_o_vinculo_da_origem()
+    {
+        Categoria casa = new("Casa");
+        Categoria trabalho = new("Trabalho");
+        Categoria estudos = new("Estudos");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [casa, estudos]);
+
+        List<string> erros = nota.MoverEntreCategorias(casa, trabalho);
+
+        Assert.IsEmpty(erros);
+        CollectionAssert.AreEquivalent(new[] { estudos.Id, trabalho.Id }, nota.Categorias.Select(c => c.Id).ToArray());
+        Assert.IsNotNull(nota.DataAtualizacao);
+    }
+
+    [TestMethod]
+    public void Mover_para_coluna_onde_ja_esta_deve_apenas_sair_da_origem()
+    {
+        Categoria casa = new("Casa");
+        Categoria trabalho = new("Trabalho");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [casa, trabalho]);
+
+        List<string> erros = nota.MoverEntreCategorias(casa, trabalho);
+
+        Assert.IsEmpty(erros);
+        Assert.HasCount(1, nota.Categorias);
+        Assert.AreEqual(trabalho.Id, nota.Categorias[0].Id);
+    }
+
+    [TestMethod]
+    public void Mover_de_sem_categoria_deve_adicionar_o_destino()
+    {
+        Categoria casa = new("Casa");
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+
+        List<string> erros = nota.MoverEntreCategorias(null, casa);
+
+        Assert.IsEmpty(erros);
+        Assert.AreEqual(casa.Id, nota.Categorias.Single().Id);
+    }
+
+    [TestMethod]
+    public void Mover_para_sem_categoria_deve_remover_a_unica_categoria_e_ir_para_o_fim()
+    {
+        Categoria casa = new("Casa");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [casa]);
+        nota.DefinirPosicaoSemCategoria(0);
+
+        List<string> erros = nota.MoverEntreCategorias(casa, null);
+
+        Assert.IsEmpty(erros);
+        Assert.IsEmpty(nota.Categorias);
+        Assert.IsGreaterThan(0L, nota.PosicaoSemCategoria);
+    }
+
+    [TestMethod]
+    public void Mover_para_sem_categoria_com_outras_categorias_deve_ser_recusado()
+    {
+        Categoria casa = new("Casa");
+        Categoria trabalho = new("Trabalho");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [casa, trabalho]);
+
+        List<string> erros = nota.MoverEntreCategorias(casa, null);
+
+        Assert.AreEqual(Nota.MensagemOutrasCategorias, erros.Single());
+        Assert.HasCount(2, nota.Categorias);
+    }
+
+    [TestMethod]
+    public void Mover_de_coluna_em_que_a_nota_nao_esta_deve_ser_recusado()
+    {
+        Categoria casa = new("Casa");
+        Categoria trabalho = new("Trabalho");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [trabalho]);
+
+        List<string> erros = nota.MoverEntreCategorias(casa, trabalho);
+
+        Assert.AreEqual(Nota.MensagemForaDaColuna, erros.Single());
+        Assert.IsNull(nota.DataAtualizacao);
+    }
+
+    [TestMethod]
+    public void Mover_para_a_mesma_coluna_nao_deve_alterar_nada()
+    {
+        Categoria casa = new("Casa");
+        Nota nota = new("Reunião", null, Prioridade.Baixa, [casa]);
+
+        Assert.IsEmpty(nota.MoverEntreCategorias(casa, casa));
+        Assert.IsNull(nota.DataAtualizacao);
     }
 }

@@ -17,22 +17,13 @@ public sealed class CategoriaTestes
     [DataRow("")]
     [DataRow("   ")]
     [DataRow(null)]
-    public void Deve_exigir_titulo(string? titulo)
+    public void Deve_aceitar_categoria_sem_titulo(string? titulo)
     {
-        Categoria categoria = new(titulo!);
+        Categoria categoria = new(titulo);
 
-        List<string> erros = categoria.Validar();
-
-        Assert.HasCount(1, erros);
-        Assert.AreEqual("O título é obrigatório.", erros[0]);
-    }
-
-    [TestMethod]
-    public void Deve_rejeitar_titulo_menor_que_o_minimo()
-    {
-        Categoria categoria = new("A");
-
-        Assert.HasCount(1, categoria.Validar());
+        Assert.IsEmpty(categoria.Validar());
+        Assert.AreEqual(string.Empty, categoria.Titulo);
+        Assert.IsFalse(categoria.PossuiTitulo);
     }
 
     [TestMethod]
@@ -44,7 +35,18 @@ public sealed class CategoriaTestes
     }
 
     [TestMethod]
-    [DataRow(Categoria.TamanhoMinimoTitulo)]
+    public void Categoria_nova_deve_ir_para_o_fim_do_quadro()
+    {
+        Categoria primeira = new("Casa");
+        primeira.DefinirPosicao(0);
+
+        Categoria nova = new("Trabalho");
+
+        Assert.IsGreaterThan(primeira.Posicao, nova.Posicao);
+    }
+
+    [TestMethod]
+    [DataRow(1)]
     [DataRow(Categoria.TamanhoMaximoTitulo)]
     public void Deve_aceitar_titulo_nos_limites(int tamanho)
     {
@@ -64,9 +66,9 @@ public sealed class CategoriaTestes
     [TestMethod]
     public void Nao_deve_contar_espacos_nas_pontas_para_o_tamanho()
     {
-        Categoria categoria = new(" A ");
+        Categoria categoria = new($" {new string('a', Categoria.TamanhoMaximoTitulo)} ");
 
-        Assert.HasCount(1, categoria.Validar());
+        Assert.IsEmpty(categoria.Validar());
     }
 
     [TestMethod]

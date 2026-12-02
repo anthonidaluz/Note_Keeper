@@ -14,7 +14,7 @@
 
 <form asp-action="@acao" asp-route-id="@Model.Id" method="post" class="d-inline">
     <input type="hidden" name="urlRetorno" value="@urlRetorno" />
-    <button type="submit" class="@classes" title="@acao" aria-label="@acao @Model.Titulo">
+    <button type="submit" class="@classes" title="@acao" aria-label="@acao @Model.TituloExibicao()">
         <i class="bi @icone"></i>@(comTexto ? acao : "")
     </button>
 </form>

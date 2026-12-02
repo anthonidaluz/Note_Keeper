@@ -28,6 +28,23 @@
         atualizarEstadoBotao();
     });
 
+    // Com a barra recolhida (só ícones), "Nova coluna" primeiro expande a barra para mostrar o campo.
+    document.addEventListener('click', evento => {
+        const resumo = evento.target instanceof Element && evento.target.closest('[data-nova-coluna] > summary');
+
+        if (resumo && telaLarga.matches && raiz.classList.contains('lateral-recolhida')) {
+            raiz.classList.remove('lateral-recolhida');
+
+            try {
+                localStorage.setItem('nk-lateral', 'aberta');
+            } catch {
+                // Sem armazenamento local: vale só para esta página.
+            }
+
+            atualizarEstadoBotao();
+        }
+    });
+
     lateral?.addEventListener('shown.bs.offcanvas', atualizarEstadoBotao);
     lateral?.addEventListener('hidden.bs.offcanvas', atualizarEstadoBotao);
     telaLarga.addEventListener('change', atualizarEstadoBotao);

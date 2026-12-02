@@ -29,4 +29,50 @@ internal sealed class RepositorioNotaFake : IRepositorioNota
     {
         return Task.FromResult(filtro.Aplicar(Registros.AsQueryable()).ToList());
     }
+
+    /// <summary>
+    /// Posições das notas nas colunas de categoria, como na tabela NotaCategoria.
+    /// </summary>
+    public Dictionary<(Guid NotaId, Guid CategoriaId), long> Posicoes { get; } = [];
+
+    public Task<List<NotaCategoria>> SelecionarPosicoesAsync(IEnumerable<Guid> notasIds)
+    {
+        HashSet<Guid> ids = notasIds.ToHashSet();
+
+        List<NotaCategoria> vinculos = Posicoes
+            .Where(p => ids.Contains(p.Key.NotaId))
+            .Select(p => new NotaCategoria { NotaId = p.Key.NotaId, CategoriaId = p.Key.CategoriaId, Posicao = p.Value })
+            .ToList();
+
+        return Task.FromResult(vinculos);
+    }
+
+    public Task DefinirOrdemAsync(Guid? categoriaId, IReadOnlyList<Guid> notasIds)
+    {
+        List<Guid> ids = notasIds.Distinct().ToList();
+
+        for (int i = 0; i < ids.Count; i++)
+        {
+            Nota? nota = Registros.FirstOrDefault(n => n.Id == ids[i]);
+
+            if (nota is null)
+            {
+                continue;
+            }
+
+            if (categoriaId is Guid id)
+            {
+                if (nota.Categorias.Any(c => c.Id == id))
+                {
+                    Posicoes[(nota.Id, id)] = i;
+                }
+            }
+            else
+            {
+                nota.DefinirPosicaoSemCategoria(i);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
 }

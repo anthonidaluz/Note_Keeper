@@ -67,7 +67,7 @@ public sealed class ServicoNotaTestes
     [TestMethod]
     public async Task Cadastrar_deve_falhar_com_dados_invalidos()
     {
-        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto("A", null, Prioridade.Baixa, []));
+        Resultado<Guid> resultado = await servico.CadastrarAsync(new DadosNotaDto("  ", null, Prioridade.Baixa, []));
 
         Assert.IsFalse(resultado.Sucesso);
         Assert.IsEmpty(repositorioNota.Registros);
@@ -271,5 +271,156 @@ public sealed class ServicoNotaTestes
         CollectionAssert.AreEqual(
             new[] { "Reunião com cliente", "Reunião de equipe" },
             resultado.Valor!.Select(n => n.Titulo).ToArray());
+    }
+
+    private Nota CriarNota(string titulo, Prioridade prioridade, params Categoria[] categorias)
+    {
+        Nota nota = new(titulo, null, prioridade, categorias);
+        repositorioNota.Registros.Add(nota);
+
+        return nota;
+    }
+
+    [TestMethod]
+    public async Task Mover_deve_reordenar_dentro_da_mesma_coluna()
+    {
+        Nota a = CriarNota("A", Prioridade.Baixa, trabalho);
+        Nota b = CriarNota("B", Prioridade.Baixa, trabalho);
+        Nota c = CriarNota("C", Prioridade.Baixa, trabalho);
+
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(c.Id, trabalho.Id, trabalho.Id, [c.Id, a.Id, b.Id]));
+
+        Assert.IsTrue(resultado.Sucesso);
+        Assert.AreEqual(0L, repositorioNota.Posicoes[(c.Id, trabalho.Id)]);
+        Assert.AreEqual(1L, repositorioNota.Posicoes[(a.Id, trabalho.Id)]);
+        Assert.AreEqual(2L, repositorioNota.Posicoes[(b.Id, trabalho.Id)]);
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Mover_deve_trocar_a_coluna_e_posicionar_no_destino()
+    {
+        Nota a = CriarNota("A", Prioridade.Baixa, pessoal);
+        Nota b = CriarNota("B", Prioridade.Baixa, trabalho);
+
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(a.Id, pessoal.Id, trabalho.Id, [a.Id, b.Id]));
+
+        Assert.IsTrue(resultado.Sucesso);
+        Assert.AreEqual(trabalho.Id, a.Categorias.Single().Id);
+        Assert.AreEqual(0L, repositorioNota.Posicoes[(a.Id, trabalho.Id)]);
+        Assert.AreEqual(1L, repositorioNota.Posicoes[(b.Id, trabalho.Id)]);
+    }
+
+    [TestMethod]
+    public async Task Mover_sem_ordem_deve_incluir_a_nota_movida_na_coluna_de_destino()
+    {
+        Nota a = CriarNota("A", Prioridade.Baixa, pessoal);
+
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(a.Id, pessoal.Id, null));
+
+        Assert.IsTrue(resultado.Sucesso);
+        Assert.IsEmpty(a.Categorias);
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Mover_deve_falhar_com_nota_inexistente()
+    {
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(Guid.NewGuid(), null, trabalho.Id));
+
+        Assert.AreEqual(ServicoNota.MensagemNaoEncontrada, resultado.Erros.Single());
+        Assert.AreEqual(0, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Mover_deve_falhar_com_nota_arquivada()
+    {
+        Nota a = CriarNota("A", Prioridade.Baixa, pessoal);
+        a.Arquivar();
+
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(a.Id, pessoal.Id, trabalho.Id));
+
+        Assert.AreEqual(ServicoNota.MensagemNotaArquivada, resultado.Erros.Single());
+        Assert.AreEqual(pessoal.Id, a.Categorias.Single().Id);
+    }
+
+    [TestMethod]
+    public async Task Mover_deve_falhar_com_categoria_inexistente()
+    {
+        Nota a = CriarNota("A", Prioridade.Baixa, pessoal);
+
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(a.Id, pessoal.Id, Guid.NewGuid()));
+
+        Assert.AreEqual(ServicoNota.MensagemCategoriaInexistente, resultado.Erros.Single());
+        Assert.AreEqual(0, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Mover_recusado_pelo_dominio_deve_desfazer_e_nao_gravar()
+    {
+        Nota a = CriarNota("A", Prioridade.Baixa, pessoal, trabalho);
+
+        Resultado resultado = await servico.MoverAsync(new MoverNotaDto(a.Id, pessoal.Id, null));
+
+        Assert.AreEqual(Nota.MensagemOutrasCategorias, resultado.Erros.Single());
+        Assert.AreEqual(1, unitOfWork.Rollbacks);
+        Assert.AreEqual(0, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Quadro_deve_ter_uma_coluna_por_categoria_e_sem_categoria_por_ultimo()
+    {
+        trabalho.DefinirPosicao(0);
+        pessoal.DefinirPosicao(1);
+        Nota emDuas = CriarNota("Em duas", Prioridade.Media, trabalho, pessoal);
+        Nota solta = CriarNota("Solta", Prioridade.Baixa);
+
+        QuadroDto quadro = (await servico.SelecionarQuadroAsync(new FiltroNotas { Ordenacao = OrdenacaoNotas.Manual })).Valor!;
+
+        CollectionAssert.AreEqual(
+            new[] { "Trabalho", "Pessoal", ServicoNota.TituloSemCategoria },
+            quadro.Colunas.Select(c => c.Titulo).ToArray());
+        Assert.AreEqual(emDuas.Id, quadro.Colunas[0].Notas.Single().Id);
+        Assert.AreEqual(emDuas.Id, quadro.Colunas[1].Notas.Single().Id);
+        Assert.AreEqual(solta.Id, quadro.Colunas[2].Notas.Single().Id);
+        Assert.IsTrue(quadro.OrdemManual);
+    }
+
+    [TestMethod]
+    public async Task Quadro_na_ordem_manual_deve_seguir_as_posicoes_gravadas()
+    {
+        Nota a = CriarNota("A", Prioridade.Alta, trabalho);
+        Nota b = CriarNota("B", Prioridade.Baixa, trabalho);
+        repositorioNota.Posicoes[(a.Id, trabalho.Id)] = 1;
+        repositorioNota.Posicoes[(b.Id, trabalho.Id)] = 0;
+
+        QuadroDto quadro = (await servico.SelecionarQuadroAsync(new FiltroNotas { Ordenacao = OrdenacaoNotas.Manual })).Valor!;
+
+        CollectionAssert.AreEqual(new[] { b.Id, a.Id }, quadro.Colunas[0].Notas.Select(n => n.Id).ToArray());
+    }
+
+    [TestMethod]
+    public async Task Quadro_por_prioridade_deve_ignorar_as_posicoes()
+    {
+        Nota a = CriarNota("A", Prioridade.Alta, trabalho);
+        Nota b = CriarNota("B", Prioridade.Baixa, trabalho);
+        repositorioNota.Posicoes[(a.Id, trabalho.Id)] = 1;
+        repositorioNota.Posicoes[(b.Id, trabalho.Id)] = 0;
+
+        QuadroDto quadro = (await servico.SelecionarQuadroAsync(new FiltroNotas { Ordenacao = OrdenacaoNotas.Prioridade })).Valor!;
+
+        CollectionAssert.AreEqual(new[] { a.Id, b.Id }, quadro.Colunas[0].Notas.Select(n => n.Id).ToArray());
+        Assert.IsFalse(quadro.OrdemManual);
+    }
+
+    [TestMethod]
+    public async Task Quadro_filtrado_por_categoria_deve_mostrar_so_essa_coluna()
+    {
+        CriarNota("A", Prioridade.Alta, trabalho);
+        CriarNota("B", Prioridade.Alta);
+
+        QuadroDto quadro = (await servico.SelecionarQuadroAsync(new FiltroNotas { CategoriaId = trabalho.Id })).Valor!;
+
+        Assert.AreEqual(trabalho.Id, quadro.Colunas.Single().CategoriaId);
     }
 }

@@ -17,7 +17,7 @@
             <i class="bi bi-tag captura-icone" aria-hidden="true"></i>
             <label for="Titulo" class="visually-hidden">Nome da categoria</label>
             <input type="text" id="Titulo" name="Titulo" class="captura-titulo" placeholder="Criar uma categoria…"
-                   maxlength="50" required autocomplete="off" />
+                   maxlength="50" autocomplete="off" />
             <button type="submit" class="btn btn-primary btn-sm captura-criar">Criar</button>
         </div>
     </form>
@@ -32,7 +32,7 @@
                 <li class="cartao cartao-categoria">
                     <h2 class="cartao-titulo text-break">
                         <a asp-controller="Notas" asp-action="Index" asp-route-categoria="@categoria.Id"
-                           title="Ver as notas de @categoria.Titulo">@categoria.Titulo</a>
+                           title="Ver as notas de @categoria.NomeExibicao()">@categoria.NomeExibicao()</a>
                     </h2>
                     <p class="cartao-contagem">
                         @(categoria.QuantidadeNotas switch { 0 => "Nenhuma nota", 1 => "1 nota", _ => $"{categoria.QuantidadeNotas} notas" })
@@ -40,9 +40,9 @@
 
                     <div class="cartao-rodape cartao-acoes">
                         <a class="btn btn-sm btn-quieto" asp-action="Editar" asp-route-id="@categoria.Id"
-                           aria-label="Renomear @categoria.Titulo">Renomear</a>
+                           aria-label="Renomear @categoria.NomeExibicao()">Renomear</a>
                         <a class="btn btn-sm btn-perigo-texto" asp-action="Excluir" asp-route-id="@categoria.Id"
-                           aria-label="Excluir @categoria.Titulo">Excluir</a>
+                           aria-label="Excluir @categoria.NomeExibicao()">Excluir</a>
                     </div>
                 </li>
             }

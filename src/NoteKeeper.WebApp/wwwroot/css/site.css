@@ -30,9 +30,10 @@
   --perigo: #b42318;
   --perigo-fundo: #fdeceb;
 
-  --prio-alta: #d92d20;
-  --prio-media: #e0a106;
-  --prio-baixa: #98a2b3;
+  /* Prioridade por cor (alta vermelho, média laranja, baixa verde); o nome sempre acompanha a cor */
+  --prio-alta: #e03131;
+  --prio-media: #f08c00;
+  --prio-baixa: #2f9e44;
 
   --fonte: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
@@ -51,6 +52,9 @@
 
   --altura-topo: 4rem;
   --largura-lateral: 16rem;
+  --largura-trilho: 4.5rem;     /* barra lateral recolhida: só ícones */
+  --largura-coluna: 17.5rem;
+  --coluna-fundo: #e9ebef;      /* fundo das colunas do quadro */
   --largura-leitura: 44rem;
 
   --bs-body-bg: var(--fundo);
@@ -260,13 +264,41 @@ time {
     transition: width 0.2s ease;
   }
 
-  /* Recolhida: a barra encolhe até sumir e o conteúdo ocupa a tela */
+  /* Recolhida: a barra vira um trilho só de ícones (os rótulos ficam no title de cada link) */
   .lateral-recolhida .lateral {
-    width: 0;
+    width: var(--largura-trilho);
   }
 
   .lateral-recolhida .lateral-interno {
-    visibility: hidden;
+    width: var(--largura-trilho);
+    padding-right: 0;
+  }
+
+  .lateral-recolhida .indice-rotulo,
+  .lateral-recolhida .indice-contador,
+  .lateral-recolhida .indice-titulo,
+  .lateral-recolhida .indice-nova-form {
+    display: none;
+  }
+
+  .lateral-recolhida .indice-grupo {
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--linha);
+  }
+
+  .lateral-recolhida .indice-lista a,
+  .lateral-recolhida .indice-gerenciar,
+  .lateral-recolhida .indice-nova > summary {
+    justify-content: center;
+    width: 3rem;
+    margin-left: 0.75rem;
+    padding: 0;
+    border-radius: var(--raio-controle);
+  }
+
+  .lateral-recolhida .indice-lista a[aria-current="page"]::before,
+  .lateral-recolhida .indice-gerenciar[aria-current="page"]::before {
+    display: none;
   }
 }
 
@@ -293,28 +325,44 @@ time {
 }
 
 /* ---------- Barra lateral (índice) ---------- */
+/* Três grupos: navegação, colunas (com contador) e gerenciamento. O item atual tem fundo azul-claro
+   e uma barra de destaque à esquerda. */
+.indice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .indice-lista {
   list-style: none;
-  margin: 0 0 1.25rem;
+  margin: 0;
   padding: 0;
 }
 
+.indice-grupo {
+  padding-top: 0.5rem;
+}
+
 .indice-lista a,
-.indice-gerenciar {
+.indice-gerenciar,
+.indice-nova > summary {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.875rem;
   min-height: 2.5rem;
-  padding: 0 1rem 0 1.25rem;
+  padding: 0 0.875rem 0 1.25rem;
   border-radius: 0 999px 999px 0;
   color: var(--texto-suave);
   font-size: var(--t-sm);
   font-weight: 500;
   text-decoration: none;
+  cursor: pointer;
 }
 
 .indice-lista a:hover,
-.indice-gerenciar:hover {
+.indice-gerenciar:hover,
+.indice-nova > summary:hover {
   color: var(--texto);
   background: var(--superficie-suave);
 }
@@ -326,15 +374,58 @@ time {
   background: var(--acao-fundo);
 }
 
+.indice-lista a[aria-current="page"]::before,
+.indice-gerenciar[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--acao);
+}
+
 .indice-lista .bi,
-.indice-gerenciar .bi {
-  font-size: 1.05rem;
+.indice-gerenciar .bi,
+.indice-nova .bi {
+  flex: none;
+  width: 1.25rem;
+  font-size: 1.1rem;
+  text-align: center;
   color: var(--texto-fraco);
 }
 
 .indice-lista a[aria-current="page"] .bi,
 .indice-gerenciar[aria-current="page"] .bi {
   color: var(--acao);
+}
+
+.indice-rotulo {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indice-contador {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1.375rem;
+  text-align: center;
+  color: var(--texto-suave);
+  background: var(--superficie-suave);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+a[aria-current="page"] .indice-contador {
+  color: var(--acao);
+  background: var(--superficie);
 }
 
 .indice-titulo {
@@ -349,12 +440,33 @@ time {
   min-height: 2.25rem;
 }
 
-.indice-categorias .sem-categoria {
+.indice-categorias .sem-nome .indice-rotulo {
   color: var(--texto-fraco);
+  font-style: italic;
+}
+
+.indice-nova > summary {
+  list-style: none;
+  color: var(--acao);
+}
+
+.indice-nova > summary::-webkit-details-marker {
+  display: none;
+}
+
+.indice-nova > summary .bi {
+  color: var(--acao);
+}
+
+.indice-nova-form {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0.375rem 0 0.25rem 1.25rem;
 }
 
 .indice-gerenciar {
   margin-top: 0.25rem;
+  border-top: 0;
 }
 
 /* ---------- Páginas ---------- */
@@ -831,47 +943,68 @@ time {
   --cor-prioridade: var(--prio-baixa);
 }
 
-/* Escolha de prioridade: controle segmentado; cada opção leva o próprio ponto */
+/* Escolha de prioridade por cor: uma bolinha por prioridade, sempre com o nome ao lado */
 .escolha-prioridade {
   display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  background: var(--superficie-suave);
-  border-radius: var(--raio-controle);
+  flex-wrap: wrap;
+  gap: 0.375rem;
 }
 
 .escolha-prioridade label {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.875rem;
+  gap: 0.5rem;
+  padding: 0.375rem 0.875rem 0.375rem 0.5rem;
   font-size: var(--t-sm);
   font-weight: 500;
   color: var(--texto-suave);
-  border-radius: 6px;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: 999px;
   cursor: pointer;
   user-select: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .escolha-prioridade label:hover {
   color: var(--texto);
+  border-color: var(--linha-forte);
 }
 
+.prioridade-bolinha {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  background: var(--cor-prioridade, var(--prio-baixa));
+  box-shadow: inset 0 0 0 1px rgba(22, 25, 31, 0.08);
+}
+
+/* Marcada: a bolinha ganha um anel da própria cor e o rótulo fica em destaque */
 .escolha-prioridade .btn-check:checked + label {
   color: var(--texto);
   font-weight: 600;
-  background: var(--superficie);
-  box-shadow: 0 1px 2px rgba(22, 25, 31, 0.1);
+  border-color: var(--cor-prioridade);
+  background: color-mix(in srgb, var(--cor-prioridade) 9%, var(--superficie));
+}
+
+.escolha-prioridade .btn-check:checked + label .prioridade-bolinha {
+  box-shadow: 0 0 0 2px var(--superficie), 0 0 0 3.5px var(--cor-prioridade);
 }
 
 .escolha-prioridade .btn-check:focus-visible + label {
   outline: 2px solid var(--acao);
-  outline-offset: 0;
+  outline-offset: 2px;
 }
 
 .escolha-prioridade-compacta label {
-  padding: 0.25rem 0.7rem;
+  padding: 0.25rem 0.7rem 0.25rem 0.375rem;
   font-size: var(--t-xs);
+}
+
+.escolha-prioridade-compacta .prioridade-bolinha {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 /* ---------- Botões ---------- */
@@ -1249,6 +1382,459 @@ fieldset > legend.rotulo {
   font-weight: 600;
   color: var(--acao);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Quadro em colunas (estilo Trello) ---------- */
+/* Colunas lado a lado com rolagem horizontal; o quadro ocupa a largura toda da área de conteúdo. */
+.quadro-colunas {
+  --respiro: clamp(1rem, 4vw, 3rem);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  margin-inline: calc(var(--respiro) * -1);
+  padding: 0.25rem var(--respiro) 2rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--respiro);
+  scrollbar-color: var(--linha-forte) transparent;
+}
+
+.colunas-ordenaveis {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.coluna {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--largura-coluna);
+  width: var(--largura-coluna);
+  padding: 0.5rem;
+  background: var(--coluna-fundo);
+  border-radius: 12px;
+  scroll-snap-align: start;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Abre espaço para o menu do cabeçalho em colunas curtas */
+.coluna:has(.menu-coluna[open]) {
+  min-height: 13rem;
+}
+
+.coluna-cabecalho {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-height: 2.5rem;
+  padding: 0 0 0.375rem;
+}
+
+.coluna-alca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 2rem;
+  color: var(--texto-fraco);
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.coluna-alca:hover {
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.coluna-icone {
+  flex: none;
+  padding-left: 0.5rem;
+  color: var(--texto-fraco);
+}
+
+.coluna-nome-form {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.coluna-nome {
+  display: block;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-size: var(--t-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  text-overflow: ellipsis;
+}
+
+.coluna-nome::placeholder {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+input.coluna-nome:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+input.coluna-nome:focus {
+  outline: none;
+  background: var(--superficie);
+  border-color: var(--acao);
+  box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
+}
+
+.coluna-nome-fixo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.coluna-contador {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1.375rem;
+  text-align: center;
+  color: var(--texto-suave);
+  background: rgba(255, 255, 255, 0.75);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coluna-cartoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 2.75rem;   /* alvo para soltar mesmo com a coluna vazia */
+  margin: 0;
+  padding: 0.125rem;
+  list-style: none;
+  border-radius: 8px;
+}
+
+/* ---------- Cartão do quadro ---------- */
+.cartao-quadro {
+  position: relative;
+  padding: 0.875rem 0.875rem 0.625rem;
+  background: var(--superficie);
+  border: 1px solid transparent;
+  border-radius: var(--raio-cartao);
+  box-shadow: 0 1px 1px rgba(22, 25, 31, 0.1);
+  cursor: grab;
+  transition: border-color 0.15s ease;
+}
+
+/* Faixa da cor da prioridade, como as etiquetas do Trello */
+.cartao-quadro::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--cor-prioridade, var(--prio-baixa));
+  border-radius: var(--raio-cartao) var(--raio-cartao) 0 0;
+}
+
+.cartao-quadro:hover {
+  border-color: var(--linha-forte);
+}
+
+.cartao-quadro:has(.cartao-titulo a:focus-visible) {
+  outline: 2px solid var(--acao);
+  outline-offset: 2px;
+}
+
+.cartao-quadro-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 1.75rem 0.375rem 0;   /* espaço para o botão do menu no canto */
+  font-size: var(--t-xs);
+  color: var(--texto-fraco);
+}
+
+.cartao-titulo-derivado a {
+  font-weight: 500;
+  color: var(--texto-suave);
+}
+
+.cartao-quadro .cartao-resumo {
+  -webkit-line-clamp: 4;
+}
+
+.cartao-outras {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  font-size: var(--t-xs);
+  color: var(--texto-fraco);
+}
+
+/* Menus com <details>: abrem sem JavaScript */
+.menu > summary {
+  list-style: none;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.cartao-menu > summary {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.375rem;
+  z-index: 2;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 6px;
+}
+
+.menu-painel {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  cursor: default;
+}
+
+.cartao-menu .menu-painel {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--linha);
+}
+
+.menu-coluna > summary {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px;
+}
+
+.menu-coluna .menu-painel {
+  position: absolute;
+  top: calc(100% - 0.25rem);
+  right: 0;
+  z-index: 20;
+  min-width: 12rem;
+  gap: 0;
+  padding: 0.375rem;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-controle);
+  box-shadow: 0 8px 24px rgba(22, 25, 31, 0.14);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--texto);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.menu-item:hover {
+  color: var(--texto);
+  background: var(--superficie-suave);
+}
+
+.menu-item .bi {
+  color: var(--texto-fraco);
+}
+
+.menu-item-perigo,
+.menu-item-perigo .bi {
+  color: var(--perigo);
+}
+
+.menu-item-perigo:hover {
+  color: var(--perigo);
+  background: var(--perigo-fundo);
+}
+
+.mover-para-rotulo {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.mover-para-linha {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.mover-para-linha .form-select {
+  min-width: 0;
+}
+
+.cartao-menu .btn-secundario {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* O botão do menu só aparece por completo ao passar o mouse ou focar (em telas de toque fica sempre visível) */
+@media (hover: hover) {
+  .cartao-menu:not([open]) > summary {
+    opacity: 0;
+  }
+
+  .cartao-quadro:hover .cartao-menu > summary,
+  .cartao-quadro:focus-within .cartao-menu > summary {
+    opacity: 1;
+  }
+}
+
+/* ---------- Adicionar nota e adicionar coluna ---------- */
+.coluna-adicionar > summary,
+.coluna-nova > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  color: var(--texto-suave);
+  list-style: none;
+  border-radius: var(--raio-controle);
+  cursor: pointer;
+}
+
+.coluna-adicionar > summary::-webkit-details-marker,
+.coluna-nova > summary::-webkit-details-marker {
+  display: none;
+}
+
+.coluna-adicionar {
+  margin-top: 0.375rem;
+}
+
+.coluna-adicionar > summary:hover {
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.adicionar-nota,
+.coluna-nova-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.coluna-adicionar[open] > summary {
+  margin-bottom: 0.375rem;
+}
+
+.adicionar-nota .form-control,
+.coluna-nova-form .form-control {
+  font-size: var(--t-sm);
+}
+
+.adicionar-nota .btn,
+.coluna-nova-form .btn {
+  align-self: flex-start;
+}
+
+.coluna-nova {
+  flex: 0 0 var(--largura-coluna);
+  padding: 0.25rem;
+  background: rgba(22, 25, 31, 0.04);
+  border-radius: 12px;
+  scroll-snap-align: start;
+}
+
+.coluna-nova > summary {
+  color: var(--acao);
+}
+
+.coluna-nova > summary:hover {
+  background: rgba(35, 71, 181, 0.06);
+}
+
+.coluna-nova[open] {
+  padding: 0.5rem;
+  background: var(--coluna-fundo);
+}
+
+.coluna-nova[open] > summary {
+  margin-bottom: 0.25rem;
+}
+
+.aviso-ordem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: -0.25rem 0 1rem;
+  font-size: var(--t-xs);
+  color: var(--texto-suave);
+}
+
+/* ---------- Feedback do arrastar e soltar ---------- */
+.quadro-colunas.arrastando,
+.quadro-colunas.arrastando * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* Onde o cartão vai cair */
+.cartao-fantasma {
+  background: var(--acao-fundo) !important;
+  border: 2px dashed #9fb1e6 !important;
+  box-shadow: none !important;
+}
+
+.cartao-fantasma > *,
+.cartao-fantasma::before {
+  visibility: hidden;
+}
+
+/* O cartão que acompanha o ponteiro: levemente inclinado e elevado, como no Trello */
+.cartao-arrastado {
+  rotate: 2.5deg;
+  opacity: 1 !important;
+  border-color: var(--linha-forte) !important;
+  box-shadow: 0 14px 32px rgba(22, 25, 31, 0.24) !important;
+}
+
+/* Coluna que vai receber o cartão */
+.coluna-destino {
+  background: #dfe5f4;
+  box-shadow: inset 0 0 0 2px #b8c5ec;
+}
+
+.coluna-fantasma {
+  opacity: 0.45;
+  outline: 2px dashed #9fb1e6;
+  outline-offset: -2px;
+}
+
+.quadro-colunas.salvando .coluna-cartoes {
+  pointer-events: none;
+}
+
+@media (max-width: 575.98px) {
+  .quadro-colunas {
+    --largura-coluna: 85vw;
+  }
 }
 
 /* ---------- Movimento reduzido ---------- */

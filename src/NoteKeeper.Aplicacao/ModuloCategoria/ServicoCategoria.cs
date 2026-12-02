@@ -8,8 +8,9 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
 {
     public const string MensagemNaoEncontrada = "Categoria não encontrada.";
     public const string MensagemTituloDuplicado = "Já existe uma categoria com este título.";
+    public const string MensagemOrdemInvalida = "A ordem das colunas está desatualizada. Atualize a página.";
 
-    public async Task<Resultado<Guid>> CadastrarAsync(string titulo)
+    public async Task<Resultado<Guid>> CadastrarAsync(string? titulo)
     {
         Categoria categoria = new(titulo);
 
@@ -27,7 +28,7 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
         return Resultado.Ok(categoria.Id);
     }
 
-    public async Task<Resultado> EditarAsync(Guid id, string titulo)
+    public async Task<Resultado> EditarAsync(Guid id, string? titulo)
     {
         Categoria? categoria = await repositorioCategoria.SelecionarPorIdAsync(id);
 
@@ -89,20 +90,70 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
         List<Categoria> categorias = await repositorioCategoria.SelecionarTodosAsync();
 
         Dictionary<Guid, int> quantidades = await repositorioCategoria.ContarNotasPorCategoriaAsync();
+        Dictionary<Guid, int> ativas = await repositorioCategoria.ContarNotasPorCategoriaAsync(somenteAtivas: true);
 
-        List<CategoriaDto> dtos = categorias
-            .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
-            .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id)))
+        List<CategoriaDto> dtos = OrdenarComoNoQuadro(categorias)
+            .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id), ativas.GetValueOrDefault(c.Id)))
             .ToList();
 
         return Resultado.Ok(dtos);
     }
 
+    /// <summary>
+    /// Reordena as colunas do quadro: a categoria de <paramref name="ids"/>[i] fica na posição i (RN11).
+    /// A lista precisa trazer exatamente as categorias existentes, para não gravar uma ordem desatualizada.
+    /// </summary>
+    public async Task<Resultado> ReordenarAsync(IReadOnlyList<Guid> ids)
+    {
+        List<Categoria> categorias = await repositorioCategoria.SelecionarTodosAsync();
+
+        if (ids.Count != categorias.Count || ids.Distinct().Count() != ids.Count
+            || !categorias.All(c => ids.Contains(c.Id)))
+        {
+            return Resultado.Falha(MensagemOrdemInvalida);
+        }
+
+        foreach (Categoria categoria in categorias)
+        {
+            categoria.DefinirPosicao(IndiceDe(ids, categoria.Id));
+
+            repositorioCategoria.Editar(categoria);
+        }
+
+        await unitOfWork.CommitAsync();
+
+        return Resultado.Ok();
+    }
+
+    /// <summary>
+    /// Ordem das colunas no quadro; no empate (dados antigos), pelo título.
+    /// </summary>
+    internal static IEnumerable<Categoria> OrdenarComoNoQuadro(IEnumerable<Categoria> categorias) => categorias
+        .OrderBy(c => c.Posicao)
+        .ThenBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase);
+
+    private static int IndiceDe(IReadOnlyList<Guid> ids, Guid id)
+    {
+        for (int i = 0; i < ids.Count; i++)
+        {
+            if (ids[i] == id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// O título é opcional; quando preenchido, é único sem diferenciar maiúsculas/minúsculas (RN03, RN04).
+    /// </summary>
     private async Task<List<string>> ValidarAsync(Categoria categoria)
     {
         List<string> erros = categoria.Validar();
 
-        if (erros.Count == 0 && await repositorioCategoria.ExisteComTituloAsync(categoria.Titulo, categoria.Id))
+        if (erros.Count == 0 && categoria.PossuiTitulo
+            && await repositorioCategoria.ExisteComTituloAsync(categoria.Titulo, categoria.Id))
         {
             erros.Add(MensagemTituloDuplicado);
         }

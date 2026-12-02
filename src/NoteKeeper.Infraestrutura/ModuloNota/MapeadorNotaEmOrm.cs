@@ -16,6 +16,7 @@ public class MapeadorNotaEmOrm : IEntityTypeConfiguration<Nota>
         builder.Property(n => n.Id)
             .ValueGeneratedNever();
 
+        // Título opcional (RN01): vazio quando a nota tem só descrição.
         builder.Property(n => n.Titulo)
             .IsRequired()
             .HasMaxLength(Nota.TamanhoMaximoTitulo);
@@ -33,17 +34,21 @@ public class MapeadorNotaEmOrm : IEntityTypeConfiguration<Nota>
         builder.Property(n => n.DataCriacao)
             .IsRequired();
 
+        builder.Property(n => n.PosicaoSemCategoria)
+            .IsRequired();
+
+        // Junção explícita com a posição da nota em cada coluna (RN11).
         // Excluir uma nota ou uma categoria remove só os vínculos da junção (RN07).
         builder.HasMany(n => n.Categorias)
             .WithMany(c => c.Notas)
-            .UsingEntity<Dictionary<string, object>>(
-                "NotaCategoria",
-                direita => direita.HasOne<Categoria>().WithMany().HasForeignKey("CategoriaId").OnDelete(DeleteBehavior.Cascade),
-                esquerda => esquerda.HasOne<Nota>().WithMany().HasForeignKey("NotaId").OnDelete(DeleteBehavior.Cascade),
+            .UsingEntity<NotaCategoria>(
+                direita => direita.HasOne<Categoria>().WithMany().HasForeignKey(v => v.CategoriaId).OnDelete(DeleteBehavior.Cascade),
+                esquerda => esquerda.HasOne<Nota>().WithMany().HasForeignKey(v => v.NotaId).OnDelete(DeleteBehavior.Cascade),
                 juncao =>
                 {
                     juncao.ToTable("NotaCategoria");
-                    juncao.HasKey("NotaId", "CategoriaId");
+                    juncao.HasKey(v => new { v.NotaId, v.CategoriaId });
+                    juncao.Property(v => v.Posicao).IsRequired();
                 });
     }
 }
