@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using NoteKeeper.Aplicacao.Compartilhado;
-using NoteKeeper.Aplicacao.ModuloCategoria;
 using NoteKeeper.Aplicacao.ModuloNota;
+using NoteKeeper.WebApp.Extensions;
 using NoteKeeper.WebApp.Models.Notas;
 
 namespace NoteKeeper.WebApp.Controllers;
 
 [Route("notas")]
-public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCategoria) : Controller
+public class NotasController(ServicoNota servicoNota) : Controller
 {
     [HttpGet("")]
     public async Task<IActionResult> Index([FromQuery] ListagemNotasViewModel viewModel)
@@ -71,13 +71,9 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     }
 
     [HttpGet("cadastrar")]
-    public async Task<IActionResult> Cadastrar()
+    public IActionResult Cadastrar()
     {
-        FormularioNotaViewModel viewModel = new();
-
-        await CarregarCategoriasAsync(viewModel);
-
-        return View(viewModel);
+        return View(new FormularioNotaViewModel());
     }
 
     [HttpPost("cadastrar")]
@@ -86,7 +82,7 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     {
         if (!ModelState.IsValid)
         {
-            return await FormularioComErrosAsync(viewModel);
+            return View(viewModel);
         }
 
         Resultado<Guid> resultado = await servicoNota.CadastrarAsync(ParaDados(viewModel));
@@ -95,16 +91,21 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
         {
             AdicionarErros(resultado);
 
-            return await FormularioComErrosAsync(viewModel);
+            return View(viewModel);
         }
 
-        TempData["Sucesso"] = $"Nota \"{viewModel.Titulo.Trim()}\" cadastrada com sucesso.";
+        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao)}\" cadastrada com sucesso.";
+
+        if (!string.IsNullOrEmpty(viewModel.UrlRetorno) && Url.IsLocalUrl(viewModel.UrlRetorno))
+        {
+            return LocalRedirect(viewModel.UrlRetorno);
+        }
 
         return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("editar/{id:guid}")]
-    public async Task<IActionResult> Editar(Guid id)
+    public async Task<IActionResult> Editar(Guid id, string? urlRetorno)
     {
         Resultado<NotaDto> resultado = await servicoNota.SelecionarPorIdAsync(id);
 
@@ -119,10 +120,8 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
             Titulo = nota.Titulo,
             Descricao = nota.Descricao,
             Prioridade = nota.Prioridade,
-            CategoriasSelecionadas = nota.Categorias.Select(c => c.Id).ToList()
+            UrlRetorno = Url.IsLocalUrl(urlRetorno) ? urlRetorno : null
         };
-
-        await CarregarCategoriasAsync(viewModel);
 
         return View(viewModel);
     }
@@ -135,7 +134,7 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
 
         if (!ModelState.IsValid)
         {
-            return await FormularioComErrosAsync(viewModel);
+            return View(viewModel);
         }
 
         Resultado resultado = await servicoNota.EditarAsync(id, ParaDados(viewModel));
@@ -149,12 +148,17 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
 
             AdicionarErros(resultado);
 
-            return await FormularioComErrosAsync(viewModel);
+            return View(viewModel);
         }
 
-        TempData["Sucesso"] = $"Nota \"{viewModel.Titulo.Trim()}\" editada com sucesso.";
+        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao)}\" editada com sucesso.";
 
-        return RedirectToAction(nameof(Detalhes), new { id });
+        if (!string.IsNullOrEmpty(viewModel.UrlRetorno) && Url.IsLocalUrl(viewModel.UrlRetorno))
+        {
+            return LocalRedirect(viewModel.UrlRetorno);
+        }
+
+        return RedirectToAction(nameof(Index));
     }
 
     [HttpGet("excluir/{id:guid}")]
@@ -192,7 +196,6 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
         Resultado<List<NotaDto>> resultado = await servicoNota.SelecionarAsync(viewModel.ParaFiltro());
 
         viewModel.Notas = resultado.Valor ?? [];
-        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
 
         return viewModel;
     }
@@ -214,22 +217,7 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     private static DadosNotaDto ParaDados(FormularioNotaViewModel viewModel) => new(
         viewModel.Titulo,
         viewModel.Descricao,
-        viewModel.Prioridade!.Value,
-        viewModel.CategoriasSelecionadas);
-
-    private async Task CarregarCategoriasAsync(FormularioNotaViewModel viewModel)
-    {
-        Resultado<List<CategoriaDto>> resultado = await servicoCategoria.SelecionarTodosAsync();
-
-        viewModel.CategoriasDisponiveis = resultado.Valor ?? [];
-    }
-
-    private async Task<ViewResult> FormularioComErrosAsync(FormularioNotaViewModel viewModel)
-    {
-        await CarregarCategoriasAsync(viewModel);
-
-        return View(viewModel);
-    }
+        viewModel.Prioridade!.Value);
 
     private void AdicionarErros(Resultado resultado)
     {

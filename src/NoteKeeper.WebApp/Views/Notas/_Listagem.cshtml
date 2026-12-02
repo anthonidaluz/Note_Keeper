@@ -1,0 +1,84 @@
+@model ListagemNotasViewModel
+
+@*
+    Listagem de notas ativas ou arquivadas (RF09, RF12, RF13): acima do mural, só a quantidade e a
+    ordenação, e só quando há notas. Sem nenhuma nota ativa: só a caixa "Criar uma nota…", no centro.
+*@
+@{
+    FiltroNotas filtro = Model.ParaFiltro();
+    int quantidade = Model.Notas.Count;
+    bool somenteCriar = !Model.Arquivadas && quantidade == 0;
+    string textoQuantidade = $"{quantidade} {(quantidade == 1 ? "nota" : "notas")}";
+    string urlAtual = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")">
+    @if (Model.Arquivadas)
+    {
+        <h1 class="titulo-quadro">Arquivadas</h1>
+    }
+    else
+    {
+        <h1 class="visually-hidden">Notas</h1>
+        <partial name="_Captura" model="Model" />
+    }
+
+    @if (quantidade > 0)
+    {
+        <div class="barra-quadro">
+            <p class="filtro-atual"><span>@textoQuantidade</span></p>
+
+            <form method="get" class="ordenacao" data-envio-automatico>
+                @if (filtro.Busca is not null)
+                {
+                    <input type="hidden" name="busca" value="@filtro.Busca" />
+                }
+
+                <label for="ordenacao" class="ordenacao-rotulo">Ordenar</label>
+                <select class="form-select form-select-sm" id="ordenacao" name="ordenacao">
+                    <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Por prioridade</option>
+                    <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
+                    <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+                </select>
+                <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
+            </form>
+        </div>
+    }
+
+    @if (quantidade == 0 && Model.Arquivadas)
+    {
+        <div class="vazio-simples">
+            <p>Nenhuma nota arquivada. Notas arquivadas saem da lista e ficam guardadas aqui.</p>
+        </div>
+    }
+    else if (quantidade > 0)
+    {
+        <ul class="quadro" data-alvenaria>
+            @foreach (NotaDto nota in Model.Notas)
+            {
+                <li class="cartao">
+                    <div class="cartao-topo">
+                        <partial name="_BadgePrioridade" model="nota.Prioridade" />
+                        <time datetime="@nota.DataCriacao.ToString("s")" title="Criada em @nota.DataCriacao.ToString("dd/MM/yyyy 'às' HH:mm")">
+                            @nota.DataCriacao.ToString("d 'de' MMM")
+                        </time>
+                    </div>
+
+                    <h2 class="cartao-titulo text-break @(nota.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
+                        <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual">@nota.TituloExibicao()</a>
+                    </h2>
+
+                    @* Sem título, o título exibido já é o início da descrição: não repete o resumo. *@
+                    @if (nota.Descricao is not null && !nota.SemTituloProprio())
+                    {
+                        <p class="cartao-resumo">@nota.Descricao</p>
+                    }
+
+                    <div class="cartao-rodape">
+                        <partial name="_BotaoArquivamento" model="nota" />
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

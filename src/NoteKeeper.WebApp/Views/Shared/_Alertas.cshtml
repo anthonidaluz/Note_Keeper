@@ -1,15 +1,27 @@
-@if (TempData["Sucesso"] is string sucesso)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="bi bi-check-circle me-1"></i> @sucesso
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
-    </div>
+@{
+    string? sucesso = TempData["Sucesso"] as string;
+    string? erro = TempData["Erro"] as string;
 }
 
-@if (TempData["Erro"] is string erro)
+@if (sucesso is not null || erro is not null)
 {
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="bi bi-exclamation-triangle me-1"></i> @erro
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    <div class="notificacoes">
+        @if (sucesso is not null)
+        {
+            <div class="notificacao" role="status">
+                <i class="bi bi-check2"></i>
+                <p>@sucesso</p>
+                <button type="button" class="btn-close" aria-label="Fechar aviso"></button>
+            </div>
+        }
+
+        @if (erro is not null)
+        {
+            <div class="notificacao notificacao-erro" role="alert">
+                <i class="bi bi-exclamation-circle"></i>
+                <p>@erro</p>
+                <button type="button" class="btn-close" aria-label="Fechar aviso"></button>
+            </div>
+        }
     </div>
 }

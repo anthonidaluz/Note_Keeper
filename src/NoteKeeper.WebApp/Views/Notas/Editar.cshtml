@@ -2,16 +2,19 @@
 
 @{
     ViewData["Title"] = "Editar nota";
+    string urlVoltar = Model.UrlRetorno is not null && Url.IsLocalUrl(Model.UrlRetorno)
+        ? Model.UrlRetorno
+        : Url.Action("Index")!;
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-10 col-lg-8">
-        <h1 class="h3 mb-3"><i class="bi bi-pencil me-1"></i> Editar nota</h1>
+<div class="pagina">
+    <a class="voltar" href="@urlVoltar"><i class="bi bi-arrow-left"></i> Voltar</a>
 
-        <form asp-action="Editar" asp-route-id="@Model.Id" method="post">
-            <partial name="_Formulario" model="Model" />
-        </form>
-    </div>
+    <h1 class="mb-4">Editar nota</h1>
+
+    <form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="folha folha-corpo">
+        <partial name="_Formulario" model="Model" />
+    </form>
 </div>
 
 @section Scripts {

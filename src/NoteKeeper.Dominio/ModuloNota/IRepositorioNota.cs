@@ -3,7 +3,7 @@ using NoteKeeper.Dominio.Compartilhado;
 namespace NoteKeeper.Dominio.ModuloNota;
 
 /// <summary>
-/// As consultas de <see cref="Nota"/> sempre carregam as categorias vinculadas.
+/// Repositório de notas, com a consulta filtrada da listagem.
 /// </summary>
 public interface IRepositorioNota : IRepositorio<Nota>
 {

@@ -1,0 +1,17 @@
+@model BarraSuperiorViewModel
+
+@*
+    Seções do header, no mesmo formato de pílula (.chip). Em telas estreitas, viram ícones com rótulo acessível.
+*@
+@{
+    string? Atual(bool ativo) => ativo ? "page" : null;
+}
+
+<nav class="secoes" aria-label="Seções">
+    <a class="chip secao" asp-controller="Notas" asp-action="Index" aria-current="@Atual(Model.Secao == SecaoAtual.Notas)" aria-label="Notas">
+        <i class="bi bi-lightbulb" aria-hidden="true"></i><span class="secao-rotulo">Notas</span>
+    </a>
+    <a class="chip secao" asp-controller="Notas" asp-action="Arquivadas" aria-current="@Atual(Model.Secao == SecaoAtual.Arquivadas)" aria-label="Arquivadas">
+        <i class="bi bi-archive" aria-hidden="true"></i><span class="secao-rotulo">Arquivadas</span>
+    </a>
+</nav>

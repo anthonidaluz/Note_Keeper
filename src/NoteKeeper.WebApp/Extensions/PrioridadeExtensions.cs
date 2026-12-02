@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Rendering;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.WebApp.Extensions;
@@ -14,20 +13,18 @@ public static class PrioridadeExtensions
     };
 
     /// <summary>
-    /// Alta → vermelho, Média → amarelo, Baixa → cinza (PRD, seção 5).
+    /// Classe CSS da cor da prioridade: Alta → vermelho, Média → amarelo, Baixa → cinza (PRD, seção 5).
     /// </summary>
-    public static string ClasseBadge(this Prioridade prioridade) => prioridade switch
+    public static string Classe(this Prioridade prioridade) => prioridade switch
     {
-        Prioridade.Alta => "text-bg-danger",
-        Prioridade.Media => "text-bg-warning",
-        _ => "text-bg-secondary"
+        Prioridade.Alta => "prioridade-alta",
+        Prioridade.Media => "prioridade-media",
+        _ => "prioridade-baixa"
     };
 
     /// <summary>
-    /// Opções da mais alta para a mais baixa, para o select do formulário.
+    /// Prioridades da mais alta para a mais baixa, para as opções do formulário.
     /// </summary>
-    public static IEnumerable<SelectListItem> Opcoes() =>
-        Enum.GetValues<Prioridade>()
-            .OrderByDescending(p => p)
-            .Select(p => new SelectListItem(p.Nome(), p.ToString()));
+    public static IEnumerable<Prioridade> Opcoes() =>
+        Enum.GetValues<Prioridade>().OrderByDescending(p => p);
 }

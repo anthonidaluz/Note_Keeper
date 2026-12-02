@@ -52,8 +52,6 @@ public static class BancoDeTestes
     {
         await using NoteKeeperDbContext dbContext = CriarContexto();
 
-        // A tabela de junção NotaCategoria é limpa em cascata.
         await dbContext.Notas.ExecuteDeleteAsync();
-        await dbContext.Categorias.ExecuteDeleteAsync();
     }
 }

@@ -1,4 +1,3 @@
-using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.Dominio.Testes.ModuloNota;
@@ -6,9 +5,6 @@ namespace NoteKeeper.Dominio.Testes.ModuloNota;
 [TestClass]
 public sealed class FiltroNotasTestes
 {
-    private Categoria trabalho = null!;
-    private Categoria pessoal = null!;
-
     private Nota relatorio = null!;
     private Nota mercado = null!;
     private Nota ideia = null!;
@@ -19,14 +15,11 @@ public sealed class FiltroNotasTestes
     [TestInitialize]
     public void Inicializar()
     {
-        trabalho = new Categoria("Trabalho");
-        pessoal = new Categoria("Pessoal");
-
         // Criadas em sequência para garantir datas de criação crescentes.
-        relatorio = CriarNota("Relatório mensal", "Enviar para a diretoria", Prioridade.Alta, trabalho);
-        mercado = CriarNota("Mercado", "Comprar café e leite", Prioridade.Baixa, pessoal);
+        relatorio = CriarNota("Relatório mensal", "Enviar para a diretoria", Prioridade.Alta);
+        mercado = CriarNota("Mercado", "Comprar café e leite", Prioridade.Baixa);
         ideia = CriarNota("Ideia de projeto", null, Prioridade.Media);
-        viagem = CriarNota("Viagem", "Reservar hotel para o RELATÓRIO anual", Prioridade.Alta, trabalho, pessoal);
+        viagem = CriarNota("Viagem", "Reservar hotel para o RELATÓRIO anual", Prioridade.Alta);
 
         notas = [relatorio, mercado, ideia, viagem];
     }
@@ -37,38 +30,6 @@ public sealed class FiltroNotasTestes
         List<Nota> resultado = Aplicar(new FiltroNotas());
 
         CollectionAssert.AreEqual(new[] { viagem, relatorio, ideia, mercado }, resultado);
-    }
-
-    [TestMethod]
-    public void Deve_filtrar_por_categoria()
-    {
-        List<Nota> resultado = Aplicar(new FiltroNotas { CategoriaId = pessoal.Id });
-
-        CollectionAssert.AreEquivalent(new[] { mercado, viagem }, resultado);
-    }
-
-    [TestMethod]
-    public void Deve_filtrar_notas_sem_categoria()
-    {
-        List<Nota> resultado = Aplicar(new FiltroNotas { SemCategoria = true });
-
-        CollectionAssert.AreEqual(new[] { ideia }, resultado);
-    }
-
-    [TestMethod]
-    public void Sem_categoria_deve_ter_precedencia_sobre_categoria_informada()
-    {
-        List<Nota> resultado = Aplicar(new FiltroNotas { SemCategoria = true, CategoriaId = trabalho.Id });
-
-        CollectionAssert.AreEqual(new[] { ideia }, resultado);
-    }
-
-    [TestMethod]
-    public void Categoria_inexistente_nao_deve_trazer_notas()
-    {
-        List<Nota> resultado = Aplicar(new FiltroNotas { CategoriaId = Guid.NewGuid() });
-
-        Assert.IsEmpty(resultado);
     }
 
     [TestMethod]
@@ -99,14 +60,6 @@ public sealed class FiltroNotasTestes
         List<Nota> resultado = Aplicar(new FiltroNotas { Busca = busca });
 
         Assert.HasCount(4, resultado);
-    }
-
-    [TestMethod]
-    public void Deve_combinar_busca_e_categoria()
-    {
-        List<Nota> resultado = Aplicar(new FiltroNotas { Busca = "relatório", CategoriaId = pessoal.Id });
-
-        CollectionAssert.AreEqual(new[] { viagem }, resultado);
     }
 
     [TestMethod]
@@ -155,7 +108,7 @@ public sealed class FiltroNotasTestes
     }
 
     [TestMethod]
-    public void Arquivadas_devem_aceitar_busca_categoria_e_ordenacao()
+    public void Arquivadas_devem_aceitar_busca_e_ordenacao()
     {
         relatorio.Arquivar();
         viagem.Arquivar();
@@ -164,7 +117,6 @@ public sealed class FiltroNotasTestes
         List<Nota> resultado = Aplicar(new FiltroNotas
         {
             Arquivadas = true,
-            CategoriaId = trabalho.Id,
             Busca = "relatório",
             Ordenacao = OrdenacaoNotas.MaisAntigas
         });
@@ -174,10 +126,10 @@ public sealed class FiltroNotasTestes
 
     private List<Nota> Aplicar(FiltroNotas filtro) => filtro.Aplicar(notas.AsQueryable()).ToList();
 
-    private static Nota CriarNota(string titulo, string? descricao, Prioridade prioridade, params Categoria[] categorias)
+    private static Nota CriarNota(string titulo, string? descricao, Prioridade prioridade)
     {
         Thread.Sleep(5);
 
-        return new Nota(titulo, descricao, prioridade, categorias);
+        return new Nota(titulo, descricao, prioridade);
     }
 }

@@ -1,0 +1,38 @@
+@model ListagemNotasViewModel
+
+@*
+    Caixa de criação rápida (RF05): fechada, mostra só "Criar uma nota…"; ao clicar, abre os demais campos.
+    Sem JavaScript, a caixa fica sempre aberta. Envia para o mesmo POST do formulário completo.
+*@
+@{
+    ViewData["Compacta"] = true;
+    ViewData["PrefixoId"] = "captura";
+}
+
+<form asp-action="Cadastrar" method="post" class="captura" data-captura aria-label="Criar uma nota">
+    <input type="hidden" name="UrlRetorno" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
+    <div class="captura-linha">
+        <i class="bi bi-pencil captura-icone" aria-hidden="true"></i>
+        <label for="captura-titulo" class="visually-hidden">Título da nota</label>
+        <input id="captura-titulo" name="Titulo" class="captura-titulo" placeholder="Criar uma nota…"
+               maxlength="100" autocomplete="off" />
+    </div>
+
+    <div class="captura-detalhes">
+        <div class="captura-interno">
+            <label for="captura-descricao" class="visually-hidden">Descrição</label>
+            <textarea id="captura-descricao" name="Descricao" class="captura-descricao" rows="3"
+                      maxlength="1000" placeholder="Descrição (opcional)"></textarea>
+
+            <div class="captura-opcoes">
+                <partial name="_EscolhaPrioridade" model="(Prioridade?)Prioridade.Media" />
+            </div>
+
+            <div class="captura-acoes">
+                <span class="captura-dica d-none d-sm-inline">Enter salva, Esc fecha</span>
+                <button type="button" class="btn btn-quieto ms-auto" data-fechar-captura>Fechar</button>
+                <button type="submit" class="btn btn-primary">Salvar nota</button>
+            </div>
+        </div>
+    </div>
+</form>

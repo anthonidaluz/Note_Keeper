@@ -3,25 +3,18 @@
     ViewData["Title"] = Model.Titulo;
 }
 
-<div class="text-center py-5 mx-auto pagina-erro">
-    <i class="bi @Model.Icone display-1 text-secondary d-block mb-3" aria-hidden="true"></i>
-    <p class="text-muted mb-1">Erro @Model.Codigo</p>
-    <h1 class="h3 mb-3">@Model.Titulo</h1>
-    <p class="text-muted mb-4">@Model.Mensagem</p>
+<div class="pagina pagina-erro">
+    <p class="codigo">Erro @Model.Codigo</p>
+    <h1 class="mb-3">@Model.Titulo</h1>
+    <p class="texto-suave mb-4">@Model.Mensagem</p>
 
-    <div class="d-flex justify-content-center flex-wrap gap-2">
-        <a class="btn btn-primary" asp-controller="Notas" asp-action="Index">
-            <i class="bi bi-sticky me-1"></i> Ir para as notas
-        </a>
-        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">
-            <i class="bi bi-house me-1"></i> Página inicial
-        </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" asp-controller="Notas" asp-action="Index">Ir para as notas</a>
+        <a class="btn btn-quieto" asp-controller="Home" asp-action="Index">Página inicial</a>
     </div>
 
     @if (Model.Codigo >= 500 && Model.IdRequisicao is not null)
     {
-        <p class="small text-muted mt-4 mb-0">
-            Código para suporte: <code>@Model.IdRequisicao</code>
-        </p>
+        <p class="small texto-suave mt-4 mb-0">Código para suporte: <code>@Model.IdRequisicao</code></p>
     }
 </div>

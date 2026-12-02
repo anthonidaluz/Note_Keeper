@@ -1,62 +1,35 @@
-@{
-    string? controladorAtual = ViewContext.RouteData.Values["controller"]?.ToString();
-
-    string ClasseLink(string controlador) => controlador == controladorAtual ? "nav-link active" : "nav-link";
-
-    string? PaginaAtual(string controlador) => controlador == controladorAtual ? "page" : null;
-}
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-bs-theme="dark">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - NoteKeeper</title>
-    <script type="importmap"></script>
+    <meta name="theme-color" content="#1e1f22" />
+    <meta name="color-scheme" content="dark" />
+    <title>@ViewData["Title"] – RechKeeper</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="~/favicon.ico" sizes="32x32" />
+    <link rel="preload" href="~/lib/fontes/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/NoteKeeper.WebApp.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-dark bg-dark mb-4">
-            <div class="container">
-                <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-                    <i class="bi bi-journal-text me-1"></i> NoteKeeper
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarPrincipal"
-                        aria-controls="navbarPrincipal" aria-expanded="false" aria-label="Alternar navegação">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarPrincipal">
-                    <ul class="navbar-nav ms-auto">
-                        <li class="nav-item">
-                            <a class="@ClasseLink("Notas")" aria-current="@PaginaAtual("Notas")" asp-controller="Notas" asp-action="Index">
-                                <i class="bi bi-sticky me-1"></i> Notas
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="@ClasseLink("Categorias")" aria-current="@PaginaAtual("Categorias")" asp-controller="Categorias" asp-action="Index">
-                                <i class="bi bi-tags me-1"></i> Categorias
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            <partial name="_Alertas" />
-            @RenderBody()
-        </main>
-    </div>
+    <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - NoteKeeper
+    @* Header numa linha só, centralizada: a marca e as seções Notas e Arquivadas. *@
+    <header class="topo">
+        <div class="topo-linha">
+            <a class="marca" asp-controller="Notas" asp-action="Index">RechKeeper</a>
+
+            @await Component.InvokeAsync("BarraSuperior")
         </div>
-    </footer>
+    </header>
+
+    <main id="conteudo" class="conteudo" tabindex="-1">
+        <partial name="_Alertas" />
+        @RenderBody()
+    </main>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

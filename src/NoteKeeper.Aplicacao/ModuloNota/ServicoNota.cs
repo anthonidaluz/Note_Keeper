@@ -1,28 +1,18 @@
 using NoteKeeper.Aplicacao.Compartilhado;
 using NoteKeeper.Dominio.Compartilhado;
-using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.Aplicacao.ModuloNota;
 
 public class ServicoNota(
     IRepositorioNota repositorioNota,
-    IRepositorioCategoria repositorioCategoria,
     IUnitOfWork unitOfWork)
 {
     public const string MensagemNaoEncontrada = "Nota não encontrada.";
-    public const string MensagemCategoriaInexistente = "Uma ou mais categorias selecionadas não existem mais.";
 
     public async Task<Resultado<Guid>> CadastrarAsync(DadosNotaDto dados)
     {
-        List<Categoria>? categorias = await SelecionarCategoriasAsync(dados.CategoriasIds);
-
-        if (categorias is null)
-        {
-            return Resultado.Falha<Guid>(MensagemCategoriaInexistente);
-        }
-
-        Nota nota = new(dados.Titulo, dados.Descricao, dados.Prioridade, categorias);
+        Nota nota = new(dados.Titulo, dados.Descricao, dados.Prioridade);
 
         List<string> erros = nota.Validar();
 
@@ -47,14 +37,7 @@ public class ServicoNota(
             return Resultado.Falha(MensagemNaoEncontrada);
         }
 
-        List<Categoria>? categorias = await SelecionarCategoriasAsync(dados.CategoriasIds);
-
-        if (categorias is null)
-        {
-            return Resultado.Falha(MensagemCategoriaInexistente);
-        }
-
-        nota.Atualizar(dados.Titulo, dados.Descricao, dados.Prioridade, categorias);
+        nota.Atualizar(dados.Titulo, dados.Descricao, dados.Prioridade);
 
         List<string> erros = nota.Validar();
 
@@ -137,22 +120,5 @@ public class ServicoNota(
         await unitOfWork.CommitAsync();
 
         return Resultado.Ok();
-    }
-
-    /// <summary>
-    /// Retorna as categorias selecionadas ou <c>null</c> se alguma não existir (RN10).
-    /// </summary>
-    private async Task<List<Categoria>?> SelecionarCategoriasAsync(IReadOnlyCollection<Guid> ids)
-    {
-        List<Guid> idsDistintos = ids.Distinct().ToList();
-
-        if (idsDistintos.Count == 0)
-        {
-            return [];
-        }
-
-        List<Categoria> categorias = await repositorioCategoria.SelecionarPorIdsAsync(idsDistintos);
-
-        return categorias.Count == idsDistintos.Count ? categorias : null;
     }
 }

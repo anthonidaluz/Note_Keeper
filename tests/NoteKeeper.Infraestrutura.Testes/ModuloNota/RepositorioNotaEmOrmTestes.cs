@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using NoteKeeper.Dominio.Compartilhado;
-using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 using NoteKeeper.Infraestrutura.ModuloNota;
 using NoteKeeper.Infraestrutura.Orm;
@@ -12,9 +11,6 @@ namespace NoteKeeper.Infraestrutura.Testes.ModuloNota;
 [TestCategory("Integracao")]
 public sealed class RepositorioNotaEmOrmTestes
 {
-    private Categoria trabalho = null!;
-    private Categoria pessoal = null!;
-
     private Nota relatorio = null!;
     private Nota mercado = null!;
     private Nota ideia = null!;
@@ -25,14 +21,11 @@ public sealed class RepositorioNotaEmOrmTestes
     {
         await BancoDeTestes.LimparAsync();
 
-        trabalho = new Categoria("Trabalho");
-        pessoal = new Categoria("Pessoal");
-
         // Criadas em sequência para garantir datas de criação crescentes.
-        relatorio = CriarNota("Relatório mensal", "Enviar para a diretoria", Prioridade.Alta, trabalho);
-        mercado = CriarNota("Mercado", "Comprar café e leite", Prioridade.Baixa, pessoal);
+        relatorio = CriarNota("Relatório mensal", "Enviar para a diretoria", Prioridade.Alta);
+        mercado = CriarNota("Mercado", "Comprar café e leite", Prioridade.Baixa);
         ideia = CriarNota("Ideia de projeto", null, Prioridade.Media);
-        viagem = CriarNota("Viagem", "Reservar hotel para o RELATÓRIO anual", Prioridade.Alta, trabalho, pessoal);
+        viagem = CriarNota("Viagem", "Reservar hotel para o RELATÓRIO anual", Prioridade.Alta);
 
         await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();
 
@@ -69,25 +62,6 @@ public sealed class RepositorioNotaEmOrmTestes
     }
 
     [TestMethod]
-    public async Task Deve_filtrar_por_categoria_e_trazer_as_categorias_carregadas()
-    {
-        List<Nota> resultado = await SelecionarAsync(new FiltroNotas { CategoriaId = pessoal.Id });
-
-        CollectionAssert.AreEquivalent(Ids(mercado, viagem), Ids(resultado));
-
-        Nota notaViagem = resultado.Single(n => n.Id == viagem.Id);
-        CollectionAssert.AreEquivalent(Ids(trabalho, pessoal), Ids(notaViagem.Categorias));
-    }
-
-    [TestMethod]
-    public async Task Deve_filtrar_notas_sem_categoria()
-    {
-        List<Nota> resultado = await SelecionarAsync(new FiltroNotas { SemCategoria = true });
-
-        CollectionAssert.AreEqual(Ids(ideia), Ids(resultado));
-    }
-
-    [TestMethod]
     public async Task Deve_separar_ativas_de_arquivadas_combinando_filtros()
     {
         await AlterarAsync(relatorio.Id, n => n.Arquivar());
@@ -97,7 +71,6 @@ public sealed class RepositorioNotaEmOrmTestes
         List<Nota> arquivadas = await SelecionarAsync(new FiltroNotas
         {
             Arquivadas = true,
-            CategoriaId = trabalho.Id,
             Busca = "relatório",
             Ordenacao = OrdenacaoNotas.MaisAntigas
         });
@@ -107,20 +80,21 @@ public sealed class RepositorioNotaEmOrmTestes
     }
 
     [TestMethod]
-    public async Task Editar_deve_persistir_a_sincronizacao_de_categorias()
+    public async Task Editar_deve_persistir_os_dados()
     {
-        await AlterarAsync(viagem.Id, n => n.Atualizar(n.Titulo, n.Descricao, n.Prioridade, [pessoal]));
+        await AlterarAsync(viagem.Id, n => n.Atualizar("Viagem de férias", n.Descricao, Prioridade.Baixa));
 
         await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();
         Nota? salva = await new RepositorioNotaEmOrm(dbContext).SelecionarPorIdAsync(viagem.Id);
 
         Assert.IsNotNull(salva);
-        CollectionAssert.AreEqual(Ids(pessoal), Ids(salva.Categorias));
+        Assert.AreEqual("Viagem de férias", salva.Titulo);
+        Assert.AreEqual(Prioridade.Baixa, salva.Prioridade);
         Assert.IsNotNull(salva.DataAtualizacao);
     }
 
     [TestMethod]
-    public async Task Excluir_nota_deve_manter_as_categorias()
+    public async Task Excluir_deve_remover_a_nota()
     {
         await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
         {
@@ -134,7 +108,23 @@ public sealed class RepositorioNotaEmOrmTestes
         await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
 
         Assert.IsFalse(await verificacao.Notas.AnyAsync(n => n.Id == viagem.Id));
-        Assert.AreEqual(2, await verificacao.Categorias.CountAsync());
+        Assert.AreEqual(3, await verificacao.Notas.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task Nota_so_com_descricao_deve_ser_salva()
+    {
+        Nota semTitulo = new(null, "Só a descrição", Prioridade.Media);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(semTitulo);
+            await dbContext.CommitAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.AreEqual(string.Empty, (await verificacao.Notas.SingleAsync(n => n.Id == semTitulo.Id)).Titulo);
     }
 
     private static async Task<List<Nota>> SelecionarAsync(FiltroNotas filtro)
@@ -161,10 +151,10 @@ public sealed class RepositorioNotaEmOrmTestes
         return entidades.Select(e => e.Id).ToArray();
     }
 
-    private static Nota CriarNota(string titulo, string? descricao, Prioridade prioridade, params Categoria[] categorias)
+    private static Nota CriarNota(string titulo, string? descricao, Prioridade prioridade)
     {
         Thread.Sleep(5);
 
-        return new Nota(titulo, descricao, prioridade, categorias);
+        return new Nota(titulo, descricao, prioridade);
     }
 }

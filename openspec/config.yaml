@@ -4,7 +4,7 @@ context: |
   Escreva todos os artefatos (proposal, specs, design, tasks) em português do Brasil.
   Requisitos e decisões de base estão em docs/prd.md e docs/tdd.md; ao concluir uma mudança, atualize esses documentos.
   Cada mudança é implementada numa branch feature/<nome> criada a partir do main e integrada com merge --no-ff; commits em português no padrão conventional commits.
-  Interface limpa e minimalista no estilo Google Keep: sem gradientes, brilhos ou animações decorativas; azul #2347b5 como única cor de ação.
+  Interface limpa e minimalista no estilo Google Keep, em tema escuro e sem barra lateral (navegação no header): sem gradientes, brilhos ou animações decorativas; roxo #c58af9 como única cor de ação.
   Toda mudança precisa de testes MSTest (unitários no Domínio/Aplicação, integração na Infraestrutura com SQL Server).
 
 # Project context (optional)
