@@ -178,12 +178,35 @@ time {
 }
 
 /* Um ponto roxo como marca: a única cor fora das ações. */
-.marca::before {
-  content: "";
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 3px;
+/* O símbolo do favicon: quadrado roxo de cantos arredondados com o R escuro */
+.marca-simbolo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.875rem;
+  height: 1.875rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--acao-texto);
   background: var(--acao);
+  border-radius: 0.4375rem;
+}
+
+.marca-nome-leve {
+  font-weight: 450;
+  color: var(--texto-suave);
+}
+
+.marca:hover .marca-nome-leve {
+  color: var(--texto);
+}
+
+.marca:focus-visible {
+  outline: 2px solid var(--acao);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .marca:hover {
@@ -258,15 +281,19 @@ time {
     gap: 0.5rem;
   }
 
+  /* No celular, a marca fica só com o símbolo */
   .marca {
     margin-right: 0;
-    font-size: 0;
     gap: 0;
   }
 
-  .marca::before {
-    width: 0.875rem;
-    height: 0.875rem;
+  .marca-nome {
+    display: none;
+  }
+
+  .marca-simbolo {
+    width: 2.25rem;
+    height: 2.25rem;
   }
 
 }
@@ -2083,4 +2110,86 @@ body {
   .somente-criar {
     min-height: calc(100vh - var(--altura-topo) - 13.5rem);
   }
+}
+
+/* Rodapé: o símbolo da marca em miniatura, o autor e o link da Academia */
+.rodape-simbolo {
+  display: inline-grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: -0.1875rem;
+  color: var(--acao-texto);
+  background: var(--acao);
+  border-radius: 0.25rem;
+}
+
+.rodape-link {
+  font-weight: 600;
+  color: var(--texto-suave);
+  text-decoration: underline;
+  text-decoration-color: var(--linha-forte);
+  text-underline-offset: 0.2em;
+}
+
+.rodape-link:hover {
+  color: var(--acao);
+  text-decoration-color: currentColor;
+}
+
+.rodape-link:focus-visible {
+  outline: 2px solid var(--acao);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Janela da imagem (Academia do Programador): a imagem inteira, no centro, sobre o fundo escurecido */
+.modal-imagem {
+  max-width: min(56rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra);
+}
+
+.modal-imagem::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal-imagem-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--linha);
+}
+
+.modal-imagem-topo h2 {
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.modal-imagem img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 6rem);
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.modal-imagem-vazia {
+  margin: 0;
+  padding: 2.5rem 2rem;
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+  text-align: center;
 }

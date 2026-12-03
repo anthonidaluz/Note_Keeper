@@ -967,6 +967,51 @@
     // Avisos vindos do servidor somem depois de alguns segundos, ou ao clicar em fechar.
     document.querySelectorAll('.notificacao').forEach(aviso => prepararAviso(aviso, 5000));
 
+    // Imagem em janela (link "Academia do Programador" do rodapé): abre a imagem por cima da página, num
+    // <dialog>; fecha com Esc, com o X ou clicando fora. Ctrl/Cmd+clique abre a imagem em outra aba.
+    const janelaImagem = document.createElement('dialog');
+    janelaImagem.className = 'modal-imagem';
+    janelaImagem.setAttribute('aria-labelledby', 'modal-imagem-titulo');
+    document.body.append(janelaImagem);
+
+    janelaImagem.addEventListener('click', evento => {
+        if (evento.target === janelaImagem || evento.target.closest('[data-fechar-imagem]')) {
+            janelaImagem.close();
+        }
+    });
+
+    janelaImagem.addEventListener('close', () => janelaImagem.replaceChildren());
+
+    document.addEventListener('click', evento => {
+        const link = evento.target.closest?.('a[data-abrir-imagem]');
+
+        if (!link || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+            return;
+        }
+
+        evento.preventDefault();
+        const titulo = link.dataset.tituloImagem || link.textContent.trim();
+        janelaImagem.innerHTML = `
+            <div class="modal-imagem-topo">
+                <h2 id="modal-imagem-titulo"></h2>
+                <button type="button" class="btn btn-icone" data-fechar-imagem aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
+            </div>`;
+        janelaImagem.querySelector('h2').textContent = titulo;
+
+        const imagem = new Image();
+        imagem.alt = titulo;
+        imagem.addEventListener('error', () => {
+            const aviso = document.createElement('p');
+            aviso.className = 'modal-imagem-vazia';
+            aviso.textContent = 'A imagem ainda não foi adicionada.';
+            imagem.replaceWith(aviso);
+        });
+        imagem.src = link.href;
+        janelaImagem.append(imagem);
+        janelaImagem.showModal();
+        janelaImagem.querySelector('[data-fechar-imagem]').focus();
+    });
+
     // Contador de caracteres: <span data-contador="id-do-campo">, usando o maxlength do campo.
     document.querySelectorAll('[data-contador]').forEach(contador => {
         const campo = document.getElementById(contador.dataset.contador);
