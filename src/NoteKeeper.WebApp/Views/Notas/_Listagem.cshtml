@@ -16,6 +16,9 @@
     string acaoAtual = Model.Arquivadas ? "Arquivadas" : "Index";
     List<NotaDto> fixadas = Model.Arquivadas ? [] : Model.Notas.Where(n => n.Fixada).ToList();
     List<NotaDto> outras = Model.Notas.Where(n => !fixadas.Contains(n)).ToList();
+    // Arrastar os cartões salva a ordem "Personalizada" (RF18); fora dela, o site.js muda para ela.
+    string urlReordenar = Url.Action("Reordenar", "Notas")!;
+    string personalizada = Model.Ordenacao == OrdenacaoNotas.Personalizada ? "true" : "false";
 }
 
 <div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")" data-pagina-quadro>
@@ -65,6 +68,7 @@
                         <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Por prioridade</option>
                         <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
                         <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+                        <option value="@OrdenacaoNotas.Personalizada" selected="@(Model.Ordenacao == OrdenacaoNotas.Personalizada)">Personalizada</option>
                     </select>
                     <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
                 </form>
@@ -92,7 +96,7 @@
         else if (fixadas.Count > 0)
         {
             <h2 class="secao-quadro">Fixadas</h2>
-            <ul class="quadro" data-alvenaria>
+            <ul class="quadro" data-alvenaria data-ordenavel="@urlReordenar" data-personalizada="@personalizada">
                 @foreach (NotaDto nota in fixadas)
                 {
                     <partial name="_Cartao" model="nota" />
@@ -102,7 +106,7 @@
             @if (outras.Count > 0)
             {
                 <h2 class="secao-quadro">Outras</h2>
-                <ul class="quadro" data-alvenaria>
+                <ul class="quadro" data-alvenaria data-ordenavel="@urlReordenar" data-personalizada="@personalizada">
                     @foreach (NotaDto nota in outras)
                     {
                         <partial name="_Cartao" model="nota" />
@@ -113,7 +117,7 @@
         else if (quantidade > 0)
         {
             <h2 class="visually-hidden">Notas</h2>
-            <ul class="quadro" data-alvenaria>
+            <ul class="quadro" data-alvenaria data-ordenavel="@urlReordenar" data-personalizada="@personalizada">
                 @foreach (NotaDto nota in outras)
                 {
                     <partial name="_Cartao" model="nota" />

@@ -81,7 +81,7 @@ Removidas na entrega final e recriadas em 03/12/2026, agora com cor.
 | RF01 | Cadastrar categoria | Pela caixa "Criar uma categoria…" (nome e cor) no topo da tela de Categorias. Valida RN03 e RN04. |
 | RF02 | Editar categoria | Clicar no cartão abre a categoria num modal (nome e cor), como na nota; a unicidade ignora a própria categoria. A cor também muda pelo ícone de paleta do cartão. |
 | RF03 | Excluir categoria | Pelo ícone de lixeira do cartão ou do modal, com "Desfazer" por alguns segundos (RN07). Sem JavaScript, pela confirmação que mostra quantas notas perdem a categoria. |
-| RF04 | Listar categorias | Mural de cartões na cor de cada categoria, em ordem alfabética, com as 3 notas ativas mais recentes e a quantidade de notas ativas; a quantidade leva às notas da categoria. |
+| RF04 | Listar categorias | Mural de cartões na cor de cada categoria, na ordem arrastada pelo usuário (RF18; no empate e até ser arrastada, alfabética), com as 3 notas ativas mais recentes e a quantidade de notas ativas; a quantidade leva às notas da categoria. |
 
 ### 4.2 Notas
 
@@ -94,10 +94,11 @@ Removidas na entrega final e recriadas em 03/12/2026, agora com cor.
 | RF09 | Listar notas | Só notas não arquivadas, num mural de cartões; prioridade indicada pela cor e pelo nome, e as categorias como etiquetas. Sem título, o cartão mostra o início da descrição. |
 | RF10 | Filtrar por categoria | Clicar numa etiqueta do cartão, ou na quantidade de notas no cartão da categoria, mostra só as notas dela (`?categoria=`). Acima do mural, uma linha com "Todas" e cada categoria filtra com um clique e marca a atual. Vale também em "Arquivadas". |
 | RF11 | Buscar por texto | **Retirada da interface** (02/12/2026, a pedido): o header não tem mais campo de busca. O filtro do domínio ainda aceita `?busca=` no título, na descrição e nos itens da lista. |
-| RF12 | Ordenar | Por prioridade (padrão: Alta → Baixa, desempate pela data de criação mais recente), pelas mais recentes ou pelas mais antigas. |
+| RF12 | Ordenar | Por prioridade (padrão: Alta → Baixa, desempate pela data de criação mais recente), pelas mais recentes, pelas mais antigas ou "Personalizada" (a ordem arrastada, RF18). |
 | RF13 | Arquivar / desarquivar | Ação na listagem e nos detalhes; visão separada "Arquivadas" com ordenação (RF12). No mural, o cartão sai na hora e o aviso oferece "Desfazer". |
 | RF15 | Cor do cartão | Ícone de paleta em cada cartão, com 11 cores escuras além da padrão; a cor muda na hora, sem recarregar. Também no formulário. |
 | RF16 | Lista de tarefas | Botão "Nova lista" na caixa de criação e editor de lista no formulário (Enter vai para o próximo item). No cartão, os itens têm caixas de seleção que salvam na hora; concluídos ficam riscados no fim. |
+| RF18 | Arrastar cartões | Notas e categorias são reordenadas arrastando o cartão (mouse: segurar e mover; toque: segurar um instante e mover; teclado: Alt+setas). Nas notas, a ordem arrastada vira a ordenação "Personalizada": arrastar em outra ordenação passa para ela, e as outras continuam disponíveis; notas novas entram no topo. Num mural filtrado ou numa seção ("Fixadas"/"Outras"), só os cartões mostrados trocam de lugar entre si. Nas categorias, a ordem arrastada substitui a alfabética em toda parte (mural, linha de filtro, etiquetas); categorias novas entram no fim. |
 | RF17 | Fixar nota | Alfinete no canto do cartão (aparece ao passar o mouse; fica à vista na nota fixada). As notas fixadas ficam na seção "Fixadas", no topo do mural, e as demais em "Outras", cada seção com a ordenação escolhida (RN12). |
 
 
@@ -107,9 +108,9 @@ Removidas na entrega final e recriadas em 03/12/2026, agora com cor.
 
 | Tela | Funcionalidades |
 |---|---|
-| Lista de notas (ordenação, filtro por categoria, fixadas) | RF09, RF10, RF12, RF13, RF15, RF16, RF17 |
+| Lista de notas (ordenação, filtro por categoria, fixadas, arrastar) | RF09, RF10, RF12, RF13, RF15, RF16, RF17, RF18 |
 | Notas arquivadas | RF13 (+ RF10, RF12) |
-| Categorias | RF01, RF02, RF03, RF04 |
+| Categorias | RF01, RF02, RF03, RF04, RF18 |
 | Confirmar exclusão de categoria | RF03 |
 | Cadastrar / Editar nota | RF05, RF06, RF15, RF16 |
 | Detalhes da nota | RF08, RF13, RF16 |
@@ -137,6 +138,7 @@ Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → v
 | **Edição em modal** | A nota abre num modal no próprio mural (RF06) | ✅ Concluída |
 | **Categorias** | Tela de Categorias no estilo da de Notas (RF01–RF04), categorias com cor, etiquetas nos cartões e filtro por categoria (RF10); migration `AdicionaCategoriasComCor` | ✅ Concluída |
 | **Usabilidade** | "Desfazer" no lugar da confirmação (RN06, RN07), mural atualizado sem recarregar (RF06), menos avisos (RN13), linha de categorias (RF10), notas fixadas (RF17), prévia no cartão de categoria (RF04) e ajustes visuais; migration `AdicionaNotaFixada` | ✅ Concluída |
+| **Arrastar cartões** | Notas e categorias reordenadas arrastando (RF18), ordenação "Personalizada" (RF12); migration `AdicionaOrdemManual` | ✅ Concluída |
 
 ### Ideias futuras (pós-MVP)
 

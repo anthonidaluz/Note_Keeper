@@ -39,6 +39,12 @@ public class Nota : EntidadeBase
     /// </summary>
     public bool Fixada { get; private set; }
 
+    /// <summary>
+    /// Lugar da nota na ordem personalizada (RF18): menor vem antes. Notas novas nascem com 0 e, no
+    /// empate, a mais recente vem primeiro, então entram no topo.
+    /// </summary>
+    public int Posicao { get; private set; }
+
     public DateTime DataCriacao { get; private set; }
 
     public DateTime? DataAtualizacao { get; private set; }
@@ -115,6 +121,11 @@ public class Nota : EntidadeBase
 
         return true;
     }
+
+    /// <summary>
+    /// Define o lugar da nota na ordem personalizada (RF18). Não conta como atualização do conteúdo.
+    /// </summary>
+    public void DefinirPosicao(int posicao) => Posicao = posicao;
 
     /// <summary>
     /// Troca a cor do cartão (RF15). Não faz nada se a cor já for a mesma.

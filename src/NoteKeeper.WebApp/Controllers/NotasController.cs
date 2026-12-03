@@ -68,6 +68,19 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     }
 
     /// <summary>
+    /// Salva a ordem personalizada depois de arrastar os cartões (RF18). Só existe com JavaScript: recebe
+    /// os ids do mural arrastado, na ordem nova, e responde sem corpo.
+    /// </summary>
+    [HttpPost("reordenar")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reordenar([FromForm] List<Guid> ids)
+    {
+        Resultado resultado = await servicoNota.ReordenarAsync(ids);
+
+        return resultado.Sucesso ? NoContent() : BadRequest(string.Join(" ", resultado.Erros));
+    }
+
+    /// <summary>
     /// Fixa a nota no topo do mural (RF17), pelo alfinete do cartão.
     /// </summary>
     [HttpPost("fixar/{id:guid}")]

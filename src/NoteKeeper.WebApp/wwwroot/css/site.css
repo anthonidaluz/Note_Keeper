@@ -2002,3 +2002,26 @@ a.etiqueta:focus-visible {
   color: var(--acao);
   background: var(--acao-fundo);
 }
+
+/* ---------- Arrastar cartões (RF18) ---------- */
+
+/* O lugar do cartão no mural, enquanto o fantasma segue o ponteiro */
+.cartao.arrastando {
+  opacity: 0.3;
+  border-style: dashed;
+}
+
+.cartao-fantasma {
+  position: fixed;
+  z-index: 1090;
+  margin: 0;
+  pointer-events: none;
+  border-color: var(--linha-forte);
+  box-shadow: var(--sombra);
+}
+
+.arrastando-cartao,
+.arrastando-cartao * {
+  cursor: grabbing !important;
+  user-select: none;
+}

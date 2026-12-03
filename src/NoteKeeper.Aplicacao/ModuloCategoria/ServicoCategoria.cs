@@ -27,6 +27,10 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
             return Resultado.Falha<Guid>(erros);
         }
 
+        // Categorias novas entram no fim da ordem manual (RF18).
+        List<Categoria> existentes = await repositorioCategoria.SelecionarTodosAsync();
+        categoria.DefinirPosicao(existentes.Count == 0 ? 0 : existentes.Max(c => c.Posicao) + 1);
+
         repositorioCategoria.Cadastrar(categoria);
 
         await unitOfWork.CommitAsync();
@@ -99,8 +103,35 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
     }
 
     /// <summary>
-    /// Lista as categorias em ordem alfabética, com a quantidade de notas ativas de cada uma e as mais
-    /// recentes (RF04).
+    /// Salva a ordem das categorias depois de arrastar os cartões (RF18). Ids desconhecidos são ignorados;
+    /// categorias que não vieram mantêm o lugar.
+    /// </summary>
+    public async Task<Resultado> ReordenarAsync(IReadOnlyList<Guid> ids)
+    {
+        List<Categoria> atuais = (await repositorioCategoria.SelecionarTodosAsync())
+            .OrderBy(c => c.Posicao)
+            .ThenBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        List<Categoria> reordenadas = OrdemManual.Reordenar(atuais, ids);
+
+        for (int i = 0; i < reordenadas.Count; i++)
+        {
+            if (reordenadas[i].Posicao != i)
+            {
+                reordenadas[i].DefinirPosicao(i);
+                repositorioCategoria.Editar(reordenadas[i]);
+            }
+        }
+
+        await unitOfWork.CommitAsync();
+
+        return Resultado.Ok();
+    }
+
+    /// <summary>
+    /// Lista as categorias na ordem arrastada pelo usuário (no empate, pelo nome), com a quantidade de
+    /// notas ativas de cada uma e as mais recentes (RF04, RF18).
     /// </summary>
     public async Task<Resultado<List<CategoriaDto>>> SelecionarTodosAsync()
     {
@@ -112,7 +143,8 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
             await repositorioCategoria.SelecionarNotasRecentesPorCategoriaAsync(QuantidadeNotasRecentes);
 
         List<CategoriaDto> dtos = categorias
-            .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(c => c.Posicao)
+            .ThenBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
             .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id), recentes.GetValueOrDefault(c.Id)))
             .ToList();
 

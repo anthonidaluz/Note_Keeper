@@ -12,5 +12,8 @@ public enum OrdenacaoNotas
     MaisRecentes = 1,
 
     /// <summary>Data de criação, da mais antiga para a mais recente.</summary>
-    MaisAntigas = 2
+    MaisAntigas = 2,
+
+    /// <summary>A ordem em que o usuário arrastou os cartões (RF18); as novas no topo.</summary>
+    Personalizada = 3
 }
