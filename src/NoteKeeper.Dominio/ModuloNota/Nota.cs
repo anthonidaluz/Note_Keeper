@@ -1,4 +1,5 @@
 using NoteKeeper.Dominio.Compartilhado;
+using NoteKeeper.Dominio.ModuloCategoria;
 
 namespace NoteKeeper.Dominio.ModuloNota;
 
@@ -26,6 +27,11 @@ public class Nota : EntidadeBase
     /// </summary>
     public IReadOnlyCollection<ItemChecklist> Itens => itens;
 
+    /// <summary>
+    /// Categorias da nota (RN05): de nenhuma a várias, sem repetir.
+    /// </summary>
+    public List<Categoria> Categorias { get; private set; } = [];
+
     public bool Arquivada { get; private set; }
 
     public DateTime DataCriacao { get; private set; }
@@ -39,21 +45,32 @@ public class Nota : EntidadeBase
         string? descricao,
         Prioridade prioridade,
         Cor cor = Cor.Padrao,
-        IEnumerable<DadosItemChecklist>? itens = null)
+        IEnumerable<DadosItemChecklist>? itens = null,
+        IEnumerable<Categoria>? categorias = null)
     {
         DefinirDados(titulo, descricao, prioridade, cor, itens);
+        DefinirCategorias(categorias ?? []);
 
         DataCriacao = DateTime.Now;
     }
 
+    /// <summary>
+    /// Atualiza os dados da nota. Sem <paramref name="categorias"/>, as categorias atuais continuam.
+    /// </summary>
     public void Atualizar(
         string? titulo,
         string? descricao,
         Prioridade prioridade,
         Cor cor = Cor.Padrao,
-        IEnumerable<DadosItemChecklist>? itens = null)
+        IEnumerable<DadosItemChecklist>? itens = null,
+        IEnumerable<Categoria>? categorias = null)
     {
         DefinirDados(titulo, descricao, prioridade, cor, itens);
+
+        if (categorias is not null)
+        {
+            DefinirCategorias(categorias);
+        }
 
         DataAtualizacao = DateTime.Now;
     }
@@ -211,5 +228,21 @@ public class Nota : EntidadeBase
 
         itens.RemoveAll(i => !novaLista.Contains(i));
         itens.AddRange(novaLista.Where(i => !itens.Contains(i)));
+    }
+
+    /// <summary>
+    /// Sincroniza a lista atual com a nova seleção, sem repetir categorias (RN05). Altera a lista no
+    /// lugar, para o EF Core gravar só os vínculos adicionados e removidos.
+    /// </summary>
+    private void DefinirCategorias(IEnumerable<Categoria> categorias)
+    {
+        List<Categoria> novas = categorias.DistinctBy(c => c.Id).ToList();
+        HashSet<Guid> idsNovos = novas.Select(c => c.Id).ToHashSet();
+
+        Categorias.RemoveAll(c => !idsNovos.Contains(c.Id));
+
+        HashSet<Guid> idsAtuais = Categorias.Select(c => c.Id).ToHashSet();
+
+        Categorias.AddRange(novas.Where(c => !idsAtuais.Contains(c.Id)));
     }
 }

@@ -1,6 +1,7 @@
 using NoteKeeper.Aplicacao.Compartilhado;
 using NoteKeeper.Aplicacao.ModuloNota;
 using NoteKeeper.Aplicacao.Testes.Fakes;
+using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.Aplicacao.Testes.ModuloNota;
@@ -9,6 +10,7 @@ namespace NoteKeeper.Aplicacao.Testes.ModuloNota;
 public sealed class ServicoNotaTestes
 {
     private RepositorioNotaFake repositorioNota = null!;
+    private RepositorioCategoriaFake repositorioCategoria = null!;
     private UnitOfWorkFake unitOfWork = null!;
     private ServicoNota servico = null!;
 
@@ -16,8 +18,58 @@ public sealed class ServicoNotaTestes
     public void Inicializar()
     {
         repositorioNota = new RepositorioNotaFake();
+        repositorioCategoria = new RepositorioCategoriaFake();
         unitOfWork = new UnitOfWorkFake();
-        servico = new ServicoNota(repositorioNota, unitOfWork);
+        servico = new ServicoNota(repositorioNota, repositorioCategoria, unitOfWork);
+    }
+
+    [TestMethod]
+    public async Task Cadastrar_deve_vincular_as_categorias_escolhidas_e_ignorar_as_inexistentes()
+    {
+        Categoria trabalho = new("Trabalho");
+        Categoria casa = new("Casa");
+        repositorioCategoria.Registros.AddRange([trabalho, casa]);
+
+        await servico.CadastrarAsync(new DadosNotaDto("Reunião", null, Prioridade.Alta,
+            CategoriaIds: [trabalho.Id, Guid.NewGuid()]));
+
+        CollectionAssert.AreEqual(new[] { trabalho }, repositorioNota.Registros.Single().Categorias);
+    }
+
+    [TestMethod]
+    public async Task Editar_sem_informar_categorias_deve_manter_as_atuais()
+    {
+        Categoria trabalho = new("Trabalho");
+        Nota nota = new("Reunião", null, Prioridade.Media, categorias: [trabalho]);
+        repositorioNota.Registros.Add(nota);
+
+        await servico.EditarAsync(nota.Id, new DadosNotaDto("Reunião geral", null, Prioridade.Alta));
+
+        CollectionAssert.AreEqual(new[] { trabalho }, nota.Categorias);
+    }
+
+    [TestMethod]
+    public async Task Editar_com_lista_vazia_deve_tirar_as_categorias()
+    {
+        Categoria trabalho = new("Trabalho");
+        Nota nota = new("Reunião", null, Prioridade.Media, categorias: [trabalho]);
+        repositorioNota.Registros.Add(nota);
+
+        await servico.EditarAsync(nota.Id, new DadosNotaDto("Reunião", null, Prioridade.Media, CategoriaIds: []));
+
+        Assert.IsEmpty(nota.Categorias);
+    }
+
+    [TestMethod]
+    public async Task SelecionarPorId_deve_trazer_as_categorias_em_ordem_alfabetica()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Media, categorias: [new Categoria("Trabalho", Cor.Azul), new Categoria("casa")]);
+        repositorioNota.Registros.Add(nota);
+
+        NotaDto dto = (await servico.SelecionarPorIdAsync(nota.Id)).Valor!;
+
+        CollectionAssert.AreEqual(new[] { "casa", "Trabalho" }, dto.Categorias.Select(c => c.Titulo).ToArray());
+        Assert.AreEqual(Cor.Azul, dto.Categorias[1].Cor);
     }
 
     [TestMethod]

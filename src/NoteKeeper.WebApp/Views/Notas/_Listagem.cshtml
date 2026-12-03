@@ -1,15 +1,18 @@
 @model ListagemNotasViewModel
 
 @*
-    Listagem de notas ativas ou arquivadas (RF09, RF12, RF13): acima do mural, só a quantidade e a
-    ordenação, e só quando há notas. Sem nenhuma nota ativa: só a caixa "Criar uma nota…", no centro.
+    Listagem de notas ativas ou arquivadas (RF09, RF10, RF12, RF13): acima do mural, a quantidade, a
+    categoria do filtro (com o X para sair dele) e a ordenação. Sem nenhuma nota ativa e sem filtro: só
+    a caixa "Criar uma nota…", no centro.
 *@
 @{
     FiltroNotas filtro = Model.ParaFiltro();
     int quantidade = Model.Notas.Count;
-    bool somenteCriar = !Model.Arquivadas && quantidade == 0;
+    CategoriaDto? categoria = Model.CategoriaSelecionada;
+    bool somenteCriar = !Model.Arquivadas && quantidade == 0 && categoria is null;
     string textoQuantidade = $"{quantidade} {(quantidade == 1 ? "nota" : "notas")}";
     string urlAtual = $"{Context.Request.Path}{Context.Request.QueryString}";
+    string acaoAtual = Model.Arquivadas ? "Arquivadas" : "Index";
 }
 
 <div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")">
@@ -23,29 +26,60 @@
         <partial name="_Captura" model="Model" />
     }
 
-    @if (quantidade > 0)
+    @if (quantidade > 0 || categoria is not null)
     {
         <div class="barra-quadro">
-            <p class="filtro-atual"><span>@textoQuantidade</span></p>
-
-            <form method="get" class="ordenacao" data-envio-automatico>
-                @if (filtro.Busca is not null)
+            <p class="filtro-atual">
+                <span>@textoQuantidade</span>
+                @if (categoria is not null)
                 {
-                    <input type="hidden" name="busca" value="@filtro.Busca" />
+                    <span class="filtro-categoria">
+                        <span class="etiqueta-cor @categoria.Cor.Classe()" aria-hidden="true"></span>@categoria.Titulo
+                        <a class="btn btn-icone btn-limpar-filtro" asp-action="@acaoAtual" asp-route-ordenacao="@Model.Ordenacao"
+                           title="Mostrar todas as notas" aria-label="Sair do filtro @categoria.Titulo e mostrar todas as notas">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </span>
                 }
+            </p>
 
-                <label for="ordenacao" class="ordenacao-rotulo">Ordenar</label>
-                <select class="form-select form-select-sm" id="ordenacao" name="ordenacao">
-                    <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Por prioridade</option>
-                    <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
-                    <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
-                </select>
-                <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
-            </form>
+            @if (quantidade > 0)
+            {
+                <form method="get" class="ordenacao" data-envio-automatico>
+                    @if (filtro.Busca is not null)
+                    {
+                        <input type="hidden" name="busca" value="@filtro.Busca" />
+                    }
+                    @if (filtro.CategoriaId is Guid categoriaId)
+                    {
+                        <input type="hidden" name="categoria" value="@categoriaId" />
+                    }
+
+                    <label for="ordenacao" class="ordenacao-rotulo">Ordenar</label>
+                    <select class="form-select form-select-sm" id="ordenacao" name="ordenacao">
+                        <option value="@OrdenacaoNotas.Prioridade" selected="@(Model.Ordenacao == OrdenacaoNotas.Prioridade)">Por prioridade</option>
+                        <option value="@OrdenacaoNotas.MaisRecentes" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisRecentes)">Mais recentes</option>
+                        <option value="@OrdenacaoNotas.MaisAntigas" selected="@(Model.Ordenacao == OrdenacaoNotas.MaisAntigas)">Mais antigas</option>
+                    </select>
+                    <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
+                </form>
+            }
         </div>
     }
 
-    @if (quantidade == 0 && Model.Arquivadas)
+    @if (quantidade == 0 && categoria is not null)
+    {
+        <div class="vazio-simples">
+            <p>
+                @(Model.Arquivadas ? "Nenhuma nota arquivada" : "Nenhuma nota") em <strong>@categoria.Titulo</strong>.
+                @if (!Model.Arquivadas)
+                {
+                    <text>Notas criadas pela caixa acima já entram nesta categoria.</text>
+                }
+            </p>
+        </div>
+    }
+    else if (quantidade == 0 && Model.Arquivadas)
     {
         <div class="vazio-simples">
             <p>Nenhuma nota arquivada. Notas arquivadas saem da lista e ficam guardadas aqui.</p>
@@ -89,8 +123,13 @@
                         <partial name="_ListaCartao" model="nota" />
                     }
 
+                    @if (nota.Categorias.Count > 0)
+                    {
+                        <partial name="_EtiquetasCategorias" model="nota.Categorias" />
+                    }
+
                     <div class="cartao-rodape">
-                        <partial name="_MenuCor" model="nota" />
+                        <partial name="_MenuCor" model='new MenuCorViewModel("Notas", nota.Id, nota.Cor, nota.TituloExibicao())' />
                         <partial name="_BotaoArquivamento" model="nota" />
                     </div>
                 </li>

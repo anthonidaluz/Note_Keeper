@@ -1,11 +1,13 @@
 using NoteKeeper.Aplicacao.Compartilhado;
 using NoteKeeper.Dominio.Compartilhado;
+using NoteKeeper.Dominio.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.Aplicacao.ModuloNota;
 
 public class ServicoNota(
     IRepositorioNota repositorioNota,
+    IRepositorioCategoria repositorioCategoria,
     IUnitOfWork unitOfWork)
 {
     public const string MensagemNaoEncontrada = "Nota não encontrada.";
@@ -14,7 +16,9 @@ public class ServicoNota(
 
     public async Task<Resultado<Guid>> CadastrarAsync(DadosNotaDto dados)
     {
-        Nota nota = new(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Cor, dados.Itens);
+        List<Categoria> categorias = await SelecionarCategoriasAsync(dados.CategoriaIds) ?? [];
+
+        Nota nota = new(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Cor, dados.Itens, categorias);
 
         List<string> erros = nota.Validar();
 
@@ -39,7 +43,9 @@ public class ServicoNota(
             return Resultado.Falha(MensagemNaoEncontrada);
         }
 
-        nota.Atualizar(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Cor, dados.Itens);
+        List<Categoria>? categorias = await SelecionarCategoriasAsync(dados.CategoriaIds);
+
+        nota.Atualizar(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Cor, dados.Itens, categorias);
 
         List<string> erros = nota.Validar();
 
@@ -127,6 +133,20 @@ public class ServicoNota(
         List<Nota> notas = await repositorioNota.SelecionarAsync(filtro ?? new FiltroNotas());
 
         return Resultado.Ok(notas.Select(NotaDto.De).ToList());
+    }
+
+    /// <summary>
+    /// Categorias escolhidas para a nota; ids que não existem (ex.: categoria excluída em outra aba)
+    /// são ignorados. Sem ids informados, devolve <c>null</c>.
+    /// </summary>
+    private async Task<List<Categoria>?> SelecionarCategoriasAsync(IReadOnlyList<Guid>? ids)
+    {
+        if (ids is null)
+        {
+            return null;
+        }
+
+        return ids.Count == 0 ? [] : await repositorioCategoria.SelecionarPorIdsAsync(ids);
     }
 
     /// <summary>

@@ -34,6 +34,12 @@
 </fieldset>
 
 <fieldset class="mb-4">
+    <legend class="rotulo">Categorias <span class="rotulo-dica">(opcional)</span></legend>
+    <partial name="_EscolhaCategorias"
+             model='new EscolhaCategoriasViewModel(Model.CategoriasDisponiveis, Model.CategoriaIds, "formulario")' />
+</fieldset>
+
+<fieldset class="mb-4">
     <legend class="rotulo">Prioridade</legend>
     <partial name="_EscolhaPrioridade" model="Model.Prioridade" />
     <span asp-validation-for="Prioridade" class="text-danger"></span>

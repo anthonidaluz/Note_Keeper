@@ -34,6 +34,12 @@
         <div class="modal-lista">
             <partial name="_EditorLista" model="Model.Itens" />
         </div>
+
+        <fieldset class="modal-categorias">
+            <legend class="visually-hidden">Categorias</legend>
+            <partial name="_EscolhaCategorias"
+                     model='new EscolhaCategoriasViewModel(Model.CategoriasDisponiveis, Model.CategoriaIds, "modal")' />
+        </fieldset>
     </div>
 
     <div class="modal-opcoes">

@@ -35,6 +35,15 @@
                 <partial name="_EscolhaPrioridade" model="(Prioridade?)Prioridade.Media" />
             </div>
 
+            @* Categorias que já existem; com o mural filtrado por uma categoria, ela já vem marcada. *@
+            @if (Model.CategoriasDisponiveis.Count > 0)
+            {
+                <div class="captura-opcoes captura-categorias">
+                    <partial name="_EscolhaCategorias"
+                             model='new EscolhaCategoriasViewModel(Model.CategoriasDisponiveis, Model.Categoria is Guid id ? [id] : [], "captura")' />
+                </div>
+            }
+
             <div class="captura-acoes">
                 <span class="captura-dica d-none d-sm-inline">Enter salva, Esc fecha</span>
                 <button type="button" class="btn btn-quieto ms-auto" data-fechar-captura>Fechar</button>

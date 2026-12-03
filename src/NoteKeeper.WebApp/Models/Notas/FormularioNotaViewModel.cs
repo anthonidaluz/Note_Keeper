@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using NoteKeeper.Aplicacao.ModuloCategoria;
 using NoteKeeper.Dominio.ModuloNota;
 
 namespace NoteKeeper.WebApp.Models.Notas;
@@ -30,6 +32,17 @@ public class FormularioNotaViewModel : IValidatableObject
     /// Lista de tarefas (RF16), na ordem em que aparece no formulário.
     /// </summary>
     public List<ItemFormularioViewModel> Itens { get; set; } = [];
+
+    /// <summary>
+    /// Categorias escolhidas (RN05). Nenhuma marcada chega como lista vazia: a nota fica sem categoria.
+    /// </summary>
+    public List<Guid> CategoriaIds { get; set; } = [];
+
+    /// <summary>
+    /// Todas as categorias, para a escolha no formulário. Carregadas pelo controller.
+    /// </summary>
+    [BindNever]
+    public List<CategoriaDto> CategoriasDisponiveis { get; set; } = [];
 
     /// <summary>
     /// Página para onde voltar depois de salvar (ex.: a lista, com os filtros). Só URLs locais são aceitas.

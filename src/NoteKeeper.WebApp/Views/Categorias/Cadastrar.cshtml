@@ -1,0 +1,19 @@
+@model FormularioCategoriaViewModel
+
+@{
+    ViewData["Title"] = "Nova categoria";
+}
+
+<div class="pagina">
+    <a class="voltar" asp-action="Index"><i class="bi bi-arrow-left"></i> Categorias</a>
+
+    <h1 class="mb-4">Nova categoria</h1>
+
+    <form asp-action="Cadastrar" method="post" class="folha folha-corpo @Model.Cor.Classe()" data-cor-alvo>
+        <partial name="_FormularioCategoria" model="Model" />
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

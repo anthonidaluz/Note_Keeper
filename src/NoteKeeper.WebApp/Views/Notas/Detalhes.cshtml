@@ -48,6 +48,11 @@
             <partial name="_ListaCartao" model="Model" />
         }
 
+        @if (Model.Categorias.Count > 0)
+        {
+            <partial name="_EtiquetasCategorias" model="Model.Categorias" />
+        }
+
         <div class="detalhe-rodape">
             <a class="btn btn-primary" asp-action="Editar" asp-route-id="@Model.Id"><i class="bi bi-pencil"></i> Editar</a>
             <partial name="_BotaoArquivamento" model="Model" />
