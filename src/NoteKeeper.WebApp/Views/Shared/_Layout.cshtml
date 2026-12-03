@@ -21,10 +21,10 @@
     @* Header numa linha só, centralizada: a marca e as seções Notas e Arquivadas. *@
     <header class="topo">
         <div class="topo-linha">
-            @* Logo: o mesmo símbolo do favicon (quadrado roxo com o R) e o nome, "Rech" forte e "Keeper" leve. *@
+            @* Logo: o mesmo símbolo do favicon (quadrado roxo com o R) e o nome numa palavra só, levemente inclinado. *@
             <a class="marca" asp-controller="Notas" asp-action="Index" aria-label="RechKeeper, ir para as notas">
                 <span class="marca-simbolo" aria-hidden="true">R</span>
-                <span class="marca-nome" aria-hidden="true">Rech<span class="marca-nome-leve">Keeper</span></span>
+                <span class="marca-nome" aria-hidden="true">RechKeeper</span>
             </a>
 
             @await Component.InvokeAsync("BarraSuperior")
@@ -41,15 +41,14 @@
         @* Cada trecho fica inteiro: no celular, a linha quebra entre eles. *@
         <p>
             <span class="rodape-trecho">
-                <span class="rodape-simbolo" aria-hidden="true">R</span><span class="rodape-marca">RechKeeper</span>, por <strong>Anthoni da Luz</strong>
+                <span class="rodape-simbolo" aria-hidden="true">R</span><span class="rodape-marca">RechKeeper</span>,&nbsp;por&nbsp;<strong>Anthoni da Luz</strong>
             </span>
             <span class="rodape-trecho">
-                Trabalho do curso da
                 @* Abre a imagem da Academia numa janela por cima da página (site.js); sem JavaScript, abre a imagem. *@
-                <a class="rodape-link" href="~/img/academia-do-programador.png" data-abrir-imagem
+                Trabalho do curso da&nbsp;                <a class="rodape-link" href="~/img/academia-do-programador.png" data-abrir-imagem
                    data-titulo-imagem="Academia do Programador">Academia do Programador</a>
             </span>
-            <span class="rodape-trecho">Desenvolvimento Agêntico&nbsp;·&nbsp;@DateTime.Now.Year</span>
+            <span class="rodape-trecho">Desenvolvimento Agêntico&nbsp;–&nbsp;@DateTime.Now.Year</span>
         </p>
     </footer>
 

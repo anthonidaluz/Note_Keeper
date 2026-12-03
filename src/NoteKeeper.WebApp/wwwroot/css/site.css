@@ -194,13 +194,13 @@ time {
   border-radius: 0.4375rem;
 }
 
-.marca-nome-leve {
-  font-weight: 450;
-  color: var(--texto-suave);
-}
-
-.marca:hover .marca-nome-leve {
-  color: var(--texto);
+/* O nome numa palavra só, contínua, levemente inclinada (a fonte não tem itálico próprio: a inclinação
+   vem do skew, mais suave que o itálico sintético) */
+.marca-nome {
+  display: inline-block;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  transform: skewX(-9deg);
 }
 
 .marca:focus-visible {
@@ -2082,23 +2082,30 @@ body {
 }
 
 .rodape-marca {
-  font-weight: 600;
+  display: inline-block;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   color: var(--texto-suave);
+  transform: skewX(-9deg);
 }
 
 .rodape-trecho {
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
 }
 
 .rodape-trecho + .rodape-trecho::before {
-  content: "·";
-  margin: 0 0.375rem;
+  content: "–";
+  margin: 0 0.5rem;
 }
 
-@media (max-width: 575.98px) {
+/* Quando a linha não cabe, cada trecho vai para uma linha própria, sem traço solto no começo */
+@media (max-width: 991.98px) {
   .rodape-site p {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.125rem;
   }
 
@@ -2112,9 +2119,18 @@ body {
   }
 }
 
+@media (max-width: 575.98px) {
+
+  /* Com o rodapé em três linhas, o mural vazio continua cabendo na tela */
+  .somente-criar {
+    min-height: calc(100vh - var(--altura-topo) - 13.5rem);
+  }
+}
+
 /* Rodapé: o símbolo da marca em miniatura, o autor e o link da Academia */
 .rodape-simbolo {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 1rem;
   height: 1rem;
@@ -2122,7 +2138,6 @@ body {
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1;
-  vertical-align: -0.1875rem;
   color: var(--acao-texto);
   background: var(--acao);
   border-radius: 0.25rem;

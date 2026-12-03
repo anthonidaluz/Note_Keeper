@@ -290,7 +290,7 @@ Todas as páginas SHALL terminar com um rodapé discreto, em texto pequeno e cen
 
 #### Scenario: Rodapé numa tela larga
 - **WHEN** o usuário abre qualquer página numa tela larga
-- **THEN** o rodapé aparece no fim, numa linha só, com os trechos separados por "·" e o nome "Anthoni da Luz"
+- **THEN** o rodapé aparece no fim, numa linha só, com os trechos separados por "–" e o nome "Anthoni da Luz"
 
 #### Scenario: Rodapé no celular
 - **WHEN** a página de notas vazia é aberta com 360 px de largura
@@ -301,7 +301,7 @@ Todas as páginas SHALL terminar com um rodapé discreto, em texto pequeno e cen
 - **THEN** a imagem da Academia abre numa janela por cima da página, e Esc a fecha
 
 ### Requirement: Logo com o símbolo do favicon
-O header SHALL mostrar como logo o mesmo símbolo do favicon (quadrado roxo de cantos arredondados com o "R" escuro) ao lado do nome, "Rech" em peso forte e "Keeper" em peso leve. No celular, MUST aparecer só o símbolo. O logo leva às notas.
+O header SHALL mostrar como logo o mesmo símbolo do favicon (quadrado roxo de cantos arredondados com o "R" escuro) ao lado do nome "RechKeeper", numa palavra só, contínua e levemente inclinada. No celular, MUST aparecer só o símbolo. O logo leva às notas.
 
 #### Scenario: Logo numa tela larga
 - **WHEN** o usuário abre qualquer página numa tela larga
