@@ -2,7 +2,6 @@
 
 @*
     Caixa de criação rápida (RF05): fechada, mostra só "Criar uma nota…"; ao clicar, abre os demais campos.
-    A prioridade aparece no topo, antes do título, para ser escolhida primeiro (também na ordem do Tab).
     Sem JavaScript, a caixa fica sempre aberta. Envia para o mesmo POST do formulário completo.
 *@
 @{
@@ -12,16 +11,6 @@
 
 <form asp-action="Cadastrar" method="post" class="captura" data-captura aria-label="Criar uma nota">
     <input type="hidden" name="UrlRetorno" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
-
-    <div class="captura-detalhes">
-        <div class="captura-interno">
-            <div class="captura-prioridade">
-                <span class="captura-rotulo" aria-hidden="true">Prioridade</span>
-                <partial name="_EscolhaPrioridade" model="(Prioridade?)Prioridade.Media" />
-            </div>
-        </div>
-    </div>
-
     <div class="captura-linha">
         <i class="bi bi-pencil captura-icone" aria-hidden="true"></i>
         <label for="captura-titulo" class="visually-hidden">Título da nota</label>
@@ -40,6 +29,10 @@
 
             <div class="captura-lista">
                 <partial name="_EditorLista" model="Enumerable.Empty<ItemFormularioViewModel>()" />
+            </div>
+
+            <div class="captura-opcoes">
+                <partial name="_EscolhaPrioridade" model="(Prioridade?)Prioridade.Media" />
             </div>
 
             @* Categorias que já existem; com o mural filtrado por uma categoria, ela já vem marcada. *@

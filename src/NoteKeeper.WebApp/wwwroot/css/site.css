@@ -1868,24 +1868,3 @@ a.etiqueta:focus-visible {
 .modal-acoes .btn-excluir-modal {
   margin-left: -0.75rem;
 }
-
-/* Caixa de criação: a prioridade vem primeiro, no topo, alinhada ao texto do título; abre e fecha
-   junto com o resto da caixa */
-.captura-prioridade {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.875rem 1.25rem 0 3.25rem;
-}
-
-.captura-rotulo {
-  font-size: var(--t-xs);
-  color: var(--texto-fraco);
-}
-
-@media (max-width: 575.98px) {
-  .captura-prioridade {
-    padding-left: 1.25rem;
-  }
-}
