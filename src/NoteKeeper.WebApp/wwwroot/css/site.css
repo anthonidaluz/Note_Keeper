@@ -273,7 +273,8 @@ time {
 
 /* ---------- Conteúdo ---------- */
 .conteudo {
-  padding: 2rem var(--margem-lateral) 5rem;
+  flex: 1 0 auto;
+  padding: 2rem var(--margem-lateral) 4rem;
 }
 
 .conteudo:focus {
@@ -451,7 +452,7 @@ time {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: calc(100vh - var(--altura-topo) - 7rem);
+  min-height: calc(100vh - var(--altura-topo) - 10.5rem);
   padding-bottom: 8vh;
 }
 
@@ -2024,4 +2025,62 @@ a.etiqueta:focus-visible {
 .arrastando-cartao * {
   cursor: grabbing !important;
   user-select: none;
+}
+
+/* ---------- Rodapé ---------- */
+
+/* O corpo ocupa a tela toda, e o rodapé fica no fim mesmo com pouco conteúdo */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.rodape-site {
+  padding: 1.25rem var(--margem-lateral);
+  border-top: 1px solid var(--linha);
+}
+
+.rodape-site p {
+  margin: 0;
+  font-size: var(--t-xs);
+  line-height: 1.6;
+  text-align: center;
+  color: var(--texto-fraco);
+}
+
+.rodape-site strong {
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.rodape-marca {
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.rodape-trecho {
+  white-space: nowrap;
+}
+
+.rodape-trecho + .rodape-trecho::before {
+  content: "·";
+  margin: 0 0.375rem;
+}
+
+@media (max-width: 575.98px) {
+  .rodape-site p {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  .rodape-trecho + .rodape-trecho::before {
+    content: none;
+  }
+
+  /* Com o rodapé em três linhas, o mural vazio continua cabendo na tela */
+  .somente-criar {
+    min-height: calc(100vh - var(--altura-topo) - 13.5rem);
+  }
 }
