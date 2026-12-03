@@ -10,6 +10,13 @@ namespace NoteKeeper.WebApp.Controllers;
 [Route("notas")]
 public class NotasController(ServicoNota servicoNota) : Controller
 {
+    private const string ModalEdicao = "_ModalEdicao";
+
+    /// <summary>
+    /// Pedido feito pelo <c>site.js</c> em segundo plano (cabeçalho <c>X-Requested-With: fetch</c>).
+    /// </summary>
+    private bool ViaScript => Request.Headers.XRequestedWith == "fetch";
+
     [HttpGet("")]
     public async Task<IActionResult> Index([FromQuery] ListagemNotasViewModel viewModel)
     {
@@ -129,6 +136,10 @@ public class NotasController(ServicoNota servicoNota) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Edição da nota (RF06). Pedida pelo JavaScript do mural, devolve só o formulário do modal
+    /// (<c>_ModalEdicao</c>); sem JavaScript, a página de edição.
+    /// </summary>
     [HttpGet("editar/{id:guid}")]
     public async Task<IActionResult> Editar(Guid id, string? urlRetorno)
     {
@@ -136,7 +147,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
 
         if (resultado.Valor is not NotaDto nota)
         {
-            return RedirecionarComErro(resultado);
+            return ViaScript ? NotFound() : RedirecionarComErro(resultado);
         }
 
         FormularioNotaViewModel viewModel = new()
@@ -152,7 +163,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
             UrlRetorno = Url.IsLocalUrl(urlRetorno) ? urlRetorno : null
         };
 
-        return View(viewModel);
+        return ViaScript ? PartialView(ModalEdicao, viewModel) : View(viewModel);
     }
 
     [HttpPost("editar/{id:guid}")]
@@ -163,7 +174,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
 
         if (!ModelState.IsValid)
         {
-            return View(viewModel);
+            return ExibirEdicaoComErros(viewModel);
         }
 
         Resultado resultado = await servicoNota.EditarAsync(id, ParaDados(viewModel));
@@ -172,15 +183,21 @@ public class NotasController(ServicoNota servicoNota) : Controller
         {
             if (resultado.Erros.Contains(ServicoNota.MensagemNaoEncontrada))
             {
-                return RedirecionarComErro(resultado);
+                return ViaScript ? NotFound() : RedirecionarComErro(resultado);
             }
 
             AdicionarErros(resultado);
 
-            return View(viewModel);
+            return ExibirEdicaoComErros(viewModel);
         }
 
         TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" editada com sucesso.";
+
+        // O modal recarrega o mural, que mostra o aviso e a nota já atualizada.
+        if (ViaScript)
+        {
+            return NoContent();
+        }
 
         if (!string.IsNullOrEmpty(viewModel.UrlRetorno) && Url.IsLocalUrl(viewModel.UrlRetorno))
         {
@@ -250,14 +267,28 @@ public class NotasController(ServicoNota servicoNota) : Controller
     /// </summary>
     private IActionResult ResponderAcaoRapida(Resultado resultado, string? urlRetorno, Guid id)
     {
-        bool viaScript = Request.Headers["X-Requested-With"] == "fetch";
-
         if (!resultado.Sucesso)
         {
-            return viaScript ? BadRequest(string.Join(" ", resultado.Erros)) : RedirecionarComErro(resultado);
+            return ViaScript ? BadRequest(string.Join(" ", resultado.Erros)) : RedirecionarComErro(resultado);
         }
 
-        return viaScript ? NoContent() : RedirecionarPara(urlRetorno, id);
+        return ViaScript ? NoContent() : RedirecionarPara(urlRetorno, id);
+    }
+
+    /// <summary>
+    /// Formulário de edição de volta com as mensagens: no modal, só o trecho, com status 422, para o
+    /// JavaScript trocar o conteúdo sem fechar; sem JavaScript, a página inteira.
+    /// </summary>
+    private IActionResult ExibirEdicaoComErros(FormularioNotaViewModel viewModel)
+    {
+        if (!ViaScript)
+        {
+            return View(viewModel);
+        }
+
+        Response.StatusCode = StatusCodes.Status422UnprocessableEntity;
+
+        return PartialView(ModalEdicao, viewModel);
     }
 
     private static string? PrimeiroItem(FormularioNotaViewModel viewModel) =>

@@ -3,7 +3,7 @@
     // Editor da lista de tarefas: a última linha fica sempre vazia ("Item da lista"); escrever nela cria
     // o item e outra linha vazia aparece. Enter vai para o próximo item; Backspace num item vazio o remove.
     // Os índices dos campos (Itens[0].Texto…) são refeitos a cada mudança, para o ASP.NET ler a lista inteira.
-    document.querySelectorAll("[data-editor-lista]").forEach(editor => {
+    const iniciarEditorLista = editor => {
         const lista = editor.querySelector(".editor-itens");
         const modelo = lista.querySelector(".item-novo").cloneNode(true);
         modelo.querySelectorAll("input").forEach(campo => {
@@ -87,7 +87,9 @@
         });
 
         editor.closest("form")?.addEventListener("submit", renumerar);
-    });
+    };
+
+    document.querySelectorAll("[data-editor-lista]").forEach(iniciarEditorLista);
 
     // Caixa "Criar uma nota…": fechada mostra só o título; abre ao clicar ou focar.
     document.querySelectorAll('[data-captura]').forEach(caixa => {
@@ -215,42 +217,268 @@
         }
     });
 
-    // Menu de cores: um aberto por vez; fecha ao clicar fora ou com Esc.
-    const menusCor = document.querySelectorAll("[data-menu-cor]");
+    // Menu de cores (nos cartões e no modal de edição): um aberto por vez; fecha ao clicar fora ou com Esc.
+    // Os eventos ficam no documento, para valer também para o modal, que chega depois de a página carregar.
+    const menusAbertos = () => document.querySelectorAll("[data-menu-cor][open]");
 
-    menusCor.forEach(menu => menu.addEventListener("toggle", () => {
-        if (menu.open) {
-            menusCor.forEach(outro => outro !== menu && (outro.open = false));
+    const fecharMenu = (menu, focar) => {
+        menu.open = false;
+
+        if (focar) {
+            menu.querySelector("summary").focus();
         }
-    }));
+    };
+
+    document.addEventListener("toggle", evento => {
+        const menu = evento.target;
+
+        if (menu.matches?.("[data-menu-cor]") && menu.open) {
+            menusAbertos().forEach(outro => outro !== menu && fecharMenu(outro, false));
+        }
+    }, true);
 
     document.addEventListener("pointerdown", evento => {
-        menusCor.forEach(menu => {
-            if (menu.open && !menu.contains(evento.target)) {
-                menu.open = false;
-            }
-        });
+        menusAbertos().forEach(menu => !menu.contains(evento.target) && fecharMenu(menu, false));
     });
 
     document.addEventListener("keydown", evento => {
         const menu = evento.key === "Escape" ? document.querySelector("[data-menu-cor][open]") : null;
 
         if (menu) {
-            menu.open = false;
-            menu.querySelector("summary").focus();
+            // No modal, o Esc fecha só a paleta, não o modal.
+            evento.preventDefault();
+            fecharMenu(menu, true);
         }
     });
 
-    // Formulário completo: a folha já mostra a cor escolhida.
-    document.querySelectorAll("form[data-cor-alvo]").forEach(formulario => {
-        formulario.addEventListener("change", evento => {
-            if (evento.target.name !== "Cor") {
+    // Formulário de nota: a folha já mostra a cor escolhida (no modal, a paleta fecha em seguida).
+    document.addEventListener("change", evento => {
+        const formulario = evento.target.closest("form[data-cor-alvo]");
+
+        if (!formulario || evento.target.name !== "Cor") {
+            return;
+        }
+
+        formulario.classList.remove(...[...formulario.classList].filter(classe => classe === "com-cor" || classe.startsWith("cor-")));
+        formulario.classList.add(...evento.target.dataset.classe.split(" ").filter(Boolean));
+
+        const menu = evento.target.closest("[data-menu-cor]");
+
+        if (menu) {
+            fecharMenu(menu, true);
+        }
+    });
+
+    // Edição em modal (RF06): clicar no cartão abre a nota ampliada por cima do mural, sem trocar de página.
+    // O formulário vem do servidor (o mesmo GET da página de edição, com X-Requested-With: fetch) e é enviado
+    // em segundo plano; com erro de validação, o servidor devolve o formulário com as mensagens (422) e o
+    // modal continua aberto. Salvo, o mural recarrega no mesmo lugar e mostra o aviso. Se algo falhar, ou
+    // sem JavaScript, o cartão leva à página de edição, como antes.
+    const modal = document.createElement("dialog");
+    modal.className = "modal-nota";
+    modal.setAttribute("aria-labelledby", "modal-nota-rotulo");
+    document.body.append(modal);
+
+    let origemModal = null;
+    let estadoInicial = "";
+    let carregando = false;
+
+    const formularioModal = () => modal.querySelector("form[data-formulario-modal]");
+
+    const estadoAtual = () => {
+        const formulario = formularioModal();
+        return formulario ? new URLSearchParams(new FormData(formulario)).toString() : "";
+    };
+
+    // A lista sempre tem uma linha vazia no fim: ela não conta como alteração.
+    const alterado = () => estadoAtual() !== estadoInicial;
+
+    // Ao abrir, guarda o estado da nota salva; depois de um erro de validação, o formulário volta com o que
+    // foi digitado, e a comparação continua sendo com a nota salva.
+    const prepararConteudo = (html, abrindo) => {
+        modal.innerHTML = html;
+        const formulario = formularioModal();
+        formulario.querySelectorAll("[data-editor-lista]").forEach(iniciarEditorLista);
+
+        // A descrição cresce com o texto. Onde o CSS não faz isso sozinho (field-sizing), ajusta aqui.
+        const descricao = formulario.querySelector(".modal-descricao");
+
+        if (descricao && !CSS.supports("field-sizing", "content")) {
+            const crescer = () => {
+                descricao.style.height = "auto";
+                descricao.style.height = `${descricao.scrollHeight}px`;
+            };
+            descricao.addEventListener("input", crescer);
+            requestAnimationFrame(crescer);
+        }
+
+        if (abrindo) {
+            estadoInicial = estadoAtual();
+        }
+
+        return formulario;
+    };
+
+    const focarPrimeiroCampo = formulario => {
+        const comErro = formulario.querySelector(".text-danger:not(:empty)");
+        const campo = comErro?.previousElementSibling?.matches("input, textarea")
+            ? comErro.previousElementSibling
+            : formulario.querySelector(".modal-titulo");
+        campo.focus();
+        campo.setSelectionRange?.(campo.value.length, campo.value.length);
+    };
+
+    const perguntarDescarte = perguntar => {
+        const formulario = formularioModal();
+        formulario.querySelector("[data-acoes-modal]").hidden = perguntar;
+        formulario.querySelector("[data-descartar-modal]").hidden = !perguntar;
+        formulario.querySelector(perguntar ? "[data-continuar-modal]" : "button[type=submit]").focus();
+    };
+
+    const fecharModal = () => {
+        modal.classList.add("saindo");
+
+        const terminar = () => {
+            modal.classList.remove("saindo");
+            modal.close();
+            modal.replaceChildren();
+            origemModal?.focus();
+        };
+
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            terminar();
+        } else {
+            setTimeout(terminar, 120);
+        }
+    };
+
+    // Fechar sem salvar: se algo mudou, pergunta antes, no rodapé do próprio modal.
+    const pedirFechamento = () => {
+        if (formularioModal() && alterado()) {
+            perguntarDescarte(true);
+        } else {
+            fecharModal();
+        }
+    };
+
+    const abrirModal = async link => {
+        if (carregando) {
+            return;
+        }
+
+        carregando = true;
+        origemModal = link;
+
+        try {
+            const resposta = await fetch(link.href, { headers: { "X-Requested-With": "fetch" } });
+
+            if (!resposta.ok) {
+                throw new Error(resposta.statusText);
+            }
+
+            const formulario = prepararConteudo(await resposta.text(), true);
+            modal.showModal();
+            focarPrimeiroCampo(formulario);
+        } catch {
+            location.assign(link.href);
+        } finally {
+            carregando = false;
+        }
+    };
+
+    document.addEventListener("click", evento => {
+        const link = evento.target.closest?.("a[data-abrir-edicao]");
+
+        // Ctrl/Cmd/Shift ou o botão do meio continuam abrindo a página de edição em outra aba.
+        if (!link || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) {
+            return;
+        }
+
+        evento.preventDefault();
+        abrirModal(link);
+    });
+
+    modal.addEventListener("submit", async evento => {
+        const formulario = evento.target;
+
+        if (!formulario.matches("[data-formulario-modal]") || formulario.dataset.envioNormal) {
+            return;
+        }
+
+        evento.preventDefault();
+        const salvar = formulario.querySelector("button[type=submit]");
+        salvar.disabled = true;
+
+        try {
+            const resposta = await fetch(formulario.action, {
+                method: "POST",
+                body: new FormData(formulario),
+                headers: { "X-Requested-With": "fetch" }
+            });
+
+            if (resposta.status === 422) {
+                focarPrimeiroCampo(prepararConteudo(await resposta.text(), false));
                 return;
             }
 
-            formulario.classList.remove(...[...formulario.classList].filter(classe => classe === "com-cor" || classe.startsWith("cor-")));
-            formulario.classList.add(...evento.target.dataset.classe.split(" ").filter(Boolean));
-        });
+            if (!resposta.ok) {
+                throw new Error(resposta.statusText);
+            }
+
+            // O aviso de sucesso fica guardado no servidor até a próxima página: recarregar o mural o mostra,
+            // já com a nota atualizada e na mesma posição da rolagem.
+            location.reload();
+        } catch {
+            formulario.dataset.envioNormal = "true";
+            salvar.disabled = false;
+            formulario.requestSubmit();
+        }
+    });
+
+    // Clique no fundo escurecido (fora da folha). Só conta se começou no fundo: arrastar uma seleção de
+    // texto para fora da folha não fecha o modal.
+    let toqueNoFundo = false;
+    modal.addEventListener("pointerdown", evento => toqueNoFundo = evento.target === modal);
+
+    modal.addEventListener("click", evento => {
+        if (evento.target === modal) {
+            if (!toqueNoFundo) {
+                return;
+            }
+
+            pedirFechamento();
+            return;
+        }
+
+        if (evento.target.closest("[data-fechar-modal]")) {
+            pedirFechamento();
+        } else if (evento.target.closest("[data-continuar-modal]")) {
+            perguntarDescarte(false);
+            focarPrimeiroCampo(formularioModal());
+        } else if (evento.target.closest("[data-descartar-confirmar]")) {
+            fecharModal();
+        }
+    });
+
+    modal.addEventListener("keydown", evento => {
+        // Ctrl+Enter salva de qualquer campo.
+        if (evento.key === "Enter" && (evento.ctrlKey || evento.metaKey)) {
+            evento.preventDefault();
+            formularioModal()?.requestSubmit();
+        }
+    });
+
+    // Esc: com a pergunta de descarte à mostra, volta a editar; senão, pede para fechar.
+    modal.addEventListener("cancel", evento => {
+        evento.preventDefault();
+        const pergunta = modal.querySelector("[data-descartar-modal]");
+
+        if (pergunta && !pergunta.hidden) {
+            perguntarDescarte(false);
+            focarPrimeiroCampo(formularioModal());
+        } else {
+            pedirFechamento();
+        }
     });
 
     // Quadro em alvenaria: cada cartão ocupa as linhas de 1px que a sua altura mais o espaçamento pedem,

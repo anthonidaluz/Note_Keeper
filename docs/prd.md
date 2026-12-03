@@ -69,7 +69,7 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 | ID | Funcionalidade | Critérios de aceite |
 |---|---|---|
 | RF05 | Cadastrar nota | Título, descrição e prioridade, pela caixa "Criar uma nota…" ou pelo formulário. |
-| RF06 | Editar nota | Permite alterar todos os campos. Abre direto ao clicar no cartão; ao salvar ou cancelar, volta para a lista de onde veio. A tela de edição também oferece "Excluir". |
+| RF06 | Editar nota | Permite alterar todos os campos. Clicar no cartão abre a nota num modal por cima do mural, sem trocar de página; ao salvar, o mural recarrega no mesmo lugar, e fechar com alterações pede confirmação. O modal também oferece "Excluir". Sem JavaScript, abre a página de edição, que volta para a lista de onde veio. |
 | RF07 | Excluir nota | Exclusão física depois de confirmação. |
 | RF08 | Visualizar nota | Mostra todos os campos e as datas. |
 | RF09 | Listar notas | Só notas não arquivadas, num mural de cartões; prioridade indicada pela cor e pelo nome. Sem título, o cartão mostra o início da descrição. |
@@ -96,7 +96,7 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 
 Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → verde. Aparecem como bolinhas ao lado do nome da prioridade, na escolha e no cartão; a cor nunca é a única informação.
 
-**Interface:** Google Keep melhorado, minimalista e moderno, em tema escuro: fundo cinza escuro, cartões num cinza um pouco mais claro com borda sutil, texto claro, uma única família tipográfica (Instrument Sans) e o roxo como única cor de ação, sem gradientes, brilhos ou animações decorativas. Não há barra lateral nem campo de busca: o header, numa linha só e centralizada, traz a marca e as seções Notas e Arquivadas em pílulas. A página inicial é a lista de notas: uma caixa "Criar uma nota…" no topo, centralizada, que se abre ao clicar (título, descrição e prioridade); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem num mural de cartões em alvenaria (alturas variáveis, sem lacunas), com a quantidade e a ordenação num controle compacto acima.
+**Interface:** Google Keep melhorado, minimalista e moderno, em tema escuro: fundo cinza escuro, cartões num cinza um pouco mais claro com borda sutil, texto claro, uma única família tipográfica (Instrument Sans) e o roxo como única cor de ação, sem gradientes, brilhos ou animações decorativas. Não há barra lateral nem campo de busca: o header, numa linha só e centralizada, traz a marca e as seções Notas e Arquivadas em botões de cantos quase retos. A página inicial é a lista de notas: uma caixa "Criar uma nota…" no topo, centralizada, que se abre ao clicar (título, descrição e prioridade); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem num mural de cartões em alvenaria (alturas variáveis, sem lacunas), com a quantidade e a ordenação num controle compacto acima.
 
 ---
 
