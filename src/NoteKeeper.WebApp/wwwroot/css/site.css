@@ -196,7 +196,7 @@ time {
   gap: 0.5rem;
 }
 
-/* Pílula: o formato das seções do header. */
+/* Seções do header: cantos quase retos, na mesma linguagem da caixa "Criar uma nota…". */
 .chip {
   flex: none;
   display: inline-flex;
@@ -213,7 +213,7 @@ time {
   text-decoration: none;
   background: transparent;
   border: 1px solid var(--linha-forte);
-  border-radius: 999px;
+  border-radius: var(--raio-cartao);
   cursor: pointer;
 }
 

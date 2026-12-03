@@ -19,11 +19,11 @@ A interface SHALL usar tema escuro: fundo cinza escuro, cartões e superfícies 
 - **THEN** a tipografia é exibida corretamente a partir dos arquivos servidos pela própria aplicação
 
 ### Requirement: Header numa linha só
-Todas as páginas SHALL exibir no topo um header numa única linha horizontal, centralizada, com a marca "RechKeeper", e as seções Notas e Arquivadas (a atual destacada). As seções MUST seguir o mesmo formato de pílula, com a mesma altura e borda, e o selecionado destacado em roxo. A interface MUST NOT ter barra lateral, campo de busca nem categorias.
+Todas as páginas SHALL exibir no topo um header numa única linha horizontal, centralizada, com a marca "RechKeeper", e as seções Notas e Arquivadas (a atual destacada). As seções MUST seguir o mesmo formato, com cantos quase retos como a caixa "Criar uma nota…", a mesma altura e borda, e o selecionado destacado em roxo. A interface MUST NOT ter barra lateral, campo de busca nem categorias.
 
 #### Scenario: Header centralizado e uniforme
 - **WHEN** o usuário abre qualquer página numa tela larga
-- **THEN** a marca e as seções aparecem centralizadas, as seções como pílulas do mesmo tamanho
+- **THEN** a marca e as seções aparecem centralizadas, as seções como botões de cantos quase retos, do mesmo tamanho
 
 #### Scenario: Navegar pelo header
 - **WHEN** o usuário clica em "Arquivadas" no header
