@@ -68,13 +68,13 @@
                     @if (nota.SoLista())
                     {
                         <h2 class="cartao-titulo cartao-titulo-oculto">
-                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual"><span class="visually-hidden">Lista: @nota.TituloExibicao()</span></a>
+                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual" data-abrir-edicao><span class="visually-hidden">Lista: @nota.TituloExibicao()</span></a>
                         </h2>
                     }
                     else
                     {
                         <h2 class="cartao-titulo text-break @(nota.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
-                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual">@nota.TituloExibicao()</a>
+                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual" data-abrir-edicao>@nota.TituloExibicao()</a>
                         </h2>
                     }
 

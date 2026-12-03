@@ -69,7 +69,7 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 | ID | Funcionalidade | Critérios de aceite |
 |---|---|---|
 | RF05 | Cadastrar nota | Título, descrição e prioridade, pela caixa "Criar uma nota…" ou pelo formulário. |
-| RF06 | Editar nota | Permite alterar todos os campos. Abre direto ao clicar no cartão; ao salvar ou cancelar, volta para a lista de onde veio. A tela de edição também oferece "Excluir". |
+| RF06 | Editar nota | Permite alterar todos os campos. Clicar no cartão abre a nota num modal por cima do mural, sem trocar de página; ao salvar, o mural recarrega no mesmo lugar, e fechar com alterações pede confirmação. O modal também oferece "Excluir". Sem JavaScript, abre a página de edição, que volta para a lista de onde veio. |
 | RF07 | Excluir nota | Exclusão física depois de confirmação. |
 | RF08 | Visualizar nota | Mostra todos os campos e as datas. |
 | RF09 | Listar notas | Só notas não arquivadas, num mural de cartões; prioridade indicada pela cor e pelo nome. Sem título, o cartão mostra o início da descrição. |

@@ -71,15 +71,27 @@ As notas SHALL aparecer em cartões organizados em colunas que se ajustam à lar
 - **THEN** ele mostra prioridade, título, início da descrição, os itens da lista, data, o ícone de paleta e o botão de arquivar ou desarquivar, na cor escolhida para a nota
 
 ### Requirement: Cartão abre a edição
-Clicar em qualquer parte de um cartão, fora dos botões (arquivar, paleta e caixas dos itens), SHALL abrir direto a edição da nota. Ao salvar ou cancelar, a pessoa MUST voltar para a mesma lista, com a mesma ordenação.
+Clicar em qualquer parte de um cartão, fora dos botões (arquivar, paleta e caixas dos itens), SHALL abrir a edição da nota num modal por cima do mural, na cor da nota, sem trocar de página. Ao salvar, o mural MUST recarregar com a mesma ordenação e mostrar o aviso; fechar com alterações não salvas MUST pedir confirmação. Sem JavaScript, o cartão SHALL levar à página de edição, que volta para a mesma lista.
 
 #### Scenario: Clicar no cartão abre a edição
 - **WHEN** o usuário clica num cartão do mural
-- **THEN** a tela de edição da nota abre direto, com "Salvar alterações", "Cancelar" e "Excluir", e depois de salvar ele volta para a lista de onde veio
+- **THEN** a nota abre num modal sobre o mural, com o cursor no título, e a URL da página não muda
+
+#### Scenario: Salvar pelo modal
+- **WHEN** o usuário altera a descrição no modal e clica em "Salvar" (ou aperta Ctrl+Enter)
+- **THEN** o modal fecha, o mural mostra a nota atualizada na mesma ordenação e aparece o aviso de sucesso
+
+#### Scenario: Erro de validação no modal
+- **WHEN** o usuário apaga o título, a descrição e os itens e clica em "Salvar"
+- **THEN** o modal continua aberto e mostra "Informe um título, uma descrição ou um item da lista."
+
+#### Scenario: Fechar sem salvar
+- **WHEN** o usuário aperta Esc, clica fora da nota ou em "Cancelar"
+- **THEN** sem alterações, o modal fecha na hora; com alterações, o rodapé pergunta "Descartar as alterações?", com "Continuar editando" e "Descartar"
 
 #### Scenario: Ordem de leitura acessível
 - **WHEN** o usuário navega pelo mural com teclado ou leitor de tela
-- **THEN** os cartões são percorridos na ordem definida pela ordenação escolhida
+- **THEN** os cartões são percorridos na ordem definida pela ordenação escolhida, e ao fechar o modal o foco volta para o cartão de onde ele foi aberto
 
 ### Requirement: Cor escolhida pelo cartão
 Cada cartão SHALL ter um ícone de paleta, ao lado do botão de arquivar, que abre as amostras de cor ali mesmo. Escolher uma amostra MUST pintar o cartão na hora, sem recarregar a página, e a cor atual MUST aparecer marcada. O formulário de nota SHALL ter a mesma escolha de cor e já mostrar a folha na cor escolhida. Sobre qualquer cor, o texto MUST manter contraste AA.
