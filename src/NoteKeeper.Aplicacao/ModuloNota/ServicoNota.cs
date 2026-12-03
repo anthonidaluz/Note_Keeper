@@ -10,9 +10,11 @@ public class ServicoNota(
 {
     public const string MensagemNaoEncontrada = "Nota não encontrada.";
 
+    public const string MensagemItemNaoEncontrado = "Item da lista não encontrado.";
+
     public async Task<Resultado<Guid>> CadastrarAsync(DadosNotaDto dados)
     {
-        Nota nota = new(dados.Titulo, dados.Descricao, dados.Prioridade);
+        Nota nota = new(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Cor, dados.Itens);
 
         List<string> erros = nota.Validar();
 
@@ -37,7 +39,7 @@ public class ServicoNota(
             return Resultado.Falha(MensagemNaoEncontrada);
         }
 
-        nota.Atualizar(dados.Titulo, dados.Descricao, dados.Prioridade);
+        nota.Atualizar(dados.Titulo, dados.Descricao, dados.Prioridade, dados.Cor, dados.Itens);
 
         List<string> erros = nota.Validar();
 
@@ -74,12 +76,35 @@ public class ServicoNota(
     /// <summary>
     /// Arquiva a nota (RF13). Arquivar uma nota já arquivada não altera nada.
     /// </summary>
-    public Task<Resultado> ArquivarAsync(Guid id) => AlterarArquivamentoAsync(id, nota => nota.Arquivar());
+    public Task<Resultado> ArquivarAsync(Guid id) => AlterarAsync(id, nota =>
+    {
+        nota.Arquivar();
+        return null;
+    });
 
     /// <summary>
     /// Desarquiva a nota (RF13). Desarquivar uma nota ativa não altera nada.
     /// </summary>
-    public Task<Resultado> DesarquivarAsync(Guid id) => AlterarArquivamentoAsync(id, nota => nota.Desarquivar());
+    public Task<Resultado> DesarquivarAsync(Guid id) => AlterarAsync(id, nota =>
+    {
+        nota.Desarquivar();
+        return null;
+    });
+
+    /// <summary>
+    /// Troca a cor do cartão da nota (RF15).
+    /// </summary>
+    public Task<Resultado> DefinirCorAsync(Guid id, Cor cor) => AlterarAsync(id, nota =>
+    {
+        nota.DefinirCor(cor);
+        return null;
+    });
+
+    /// <summary>
+    /// Marca ou desmarca um item da lista de tarefas da nota (RF16).
+    /// </summary>
+    public Task<Resultado> AlternarItemAsync(Guid id, Guid itemId) =>
+        AlterarAsync(id, nota => nota.AlternarItem(itemId) ? null : MensagemItemNaoEncontrado);
 
     public async Task<Resultado<NotaDto>> SelecionarPorIdAsync(Guid id)
     {
@@ -104,7 +129,11 @@ public class ServicoNota(
         return Resultado.Ok(notas.Select(NotaDto.De).ToList());
     }
 
-    private async Task<Resultado> AlterarArquivamentoAsync(Guid id, Action<Nota> alteracao)
+    /// <summary>
+    /// Aplica uma alteração pontual na nota. A alteração devolve uma mensagem de erro, ou <c>null</c>
+    /// se deu certo; depois dela a nota ainda precisa ser válida.
+    /// </summary>
+    private async Task<Resultado> AlterarAsync(Guid id, Func<Nota, string?> alteracao)
     {
         Nota? nota = await repositorioNota.SelecionarPorIdAsync(id);
 
@@ -113,7 +142,14 @@ public class ServicoNota(
             return Resultado.Falha(MensagemNaoEncontrada);
         }
 
-        alteracao(nota);
+        List<string> erros = alteracao(nota) is string erro ? [erro] : nota.Validar();
+
+        if (erros.Count > 0)
+        {
+            await unitOfWork.RollbackAsync();
+
+            return Resultado.Falha(erros);
+        }
 
         repositorioNota.Editar(nota);
 

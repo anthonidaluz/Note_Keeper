@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using NoteKeeper.Aplicacao.Compartilhado;
 using NoteKeeper.Aplicacao.ModuloNota;
+using NoteKeeper.Dominio.ModuloNota;
 using NoteKeeper.WebApp.Extensions;
 using NoteKeeper.WebApp.Models.Notas;
 
@@ -57,6 +58,30 @@ public class NotasController(ServicoNota servicoNota) : Controller
         return RedirecionarPara(urlRetorno, id);
     }
 
+    /// <summary>
+    /// Troca a cor do cartão (RF15) pelo menu de cores do próprio cartão.
+    /// </summary>
+    [HttpPost("cor/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DefinirCor(Guid id, Cor cor, string? urlRetorno)
+    {
+        Resultado resultado = await servicoNota.DefinirCorAsync(id, cor);
+
+        return ResponderAcaoRapida(resultado, urlRetorno, id);
+    }
+
+    /// <summary>
+    /// Marca ou desmarca um item da lista de tarefas (RF16) direto no cartão.
+    /// </summary>
+    [HttpPost("alternar-item/{id:guid}/{itemId:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AlternarItem(Guid id, Guid itemId, string? urlRetorno)
+    {
+        Resultado resultado = await servicoNota.AlternarItemAsync(id, itemId);
+
+        return ResponderAcaoRapida(resultado, urlRetorno, id);
+    }
+
     [HttpGet("detalhes/{id:guid}")]
     public async Task<IActionResult> Detalhes(Guid id)
     {
@@ -94,7 +119,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
             return View(viewModel);
         }
 
-        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao)}\" cadastrada com sucesso.";
+        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" cadastrada com sucesso.";
 
         if (!string.IsNullOrEmpty(viewModel.UrlRetorno) && Url.IsLocalUrl(viewModel.UrlRetorno))
         {
@@ -120,6 +145,10 @@ public class NotasController(ServicoNota servicoNota) : Controller
             Titulo = nota.Titulo,
             Descricao = nota.Descricao,
             Prioridade = nota.Prioridade,
+            Cor = nota.Cor,
+            Itens = nota.Itens
+                .Select(i => new ItemFormularioViewModel { Id = i.Id, Texto = i.Texto, Concluido = i.Concluido })
+                .ToList(),
             UrlRetorno = Url.IsLocalUrl(urlRetorno) ? urlRetorno : null
         };
 
@@ -151,7 +180,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
             return View(viewModel);
         }
 
-        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao)}\" editada com sucesso.";
+        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" editada com sucesso.";
 
         if (!string.IsNullOrEmpty(viewModel.UrlRetorno) && Url.IsLocalUrl(viewModel.UrlRetorno))
         {
@@ -214,10 +243,32 @@ public class NotasController(ServicoNota servicoNota) : Controller
         return RedirectToAction(nameof(Detalhes), new { id });
     }
 
+    /// <summary>
+    /// Ações feitas no próprio cartão (cor, item da lista). Pedidas pelo JavaScript (cabeçalho
+    /// <c>X-Requested-With: fetch</c>), respondem sem corpo, e a página atualiza o cartão no lugar;
+    /// sem JavaScript, voltam para a página de origem.
+    /// </summary>
+    private IActionResult ResponderAcaoRapida(Resultado resultado, string? urlRetorno, Guid id)
+    {
+        bool viaScript = Request.Headers["X-Requested-With"] == "fetch";
+
+        if (!resultado.Sucesso)
+        {
+            return viaScript ? BadRequest(string.Join(" ", resultado.Erros)) : RedirecionarComErro(resultado);
+        }
+
+        return viaScript ? NoContent() : RedirecionarPara(urlRetorno, id);
+    }
+
+    private static string? PrimeiroItem(FormularioNotaViewModel viewModel) =>
+        viewModel.Itens.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i.Texto))?.Texto;
+
     private static DadosNotaDto ParaDados(FormularioNotaViewModel viewModel) => new(
         viewModel.Titulo,
         viewModel.Descricao,
-        viewModel.Prioridade!.Value);
+        viewModel.Prioridade!.Value,
+        viewModel.Cor,
+        viewModel.Itens.Select(i => new DadosItemChecklist(i.Id, i.Texto, i.Concluido)).ToList());
 
     private void AdicionarErros(Resultado resultado)
     {

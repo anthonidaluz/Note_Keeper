@@ -56,7 +56,7 @@
         <ul class="quadro" data-alvenaria>
             @foreach (NotaDto nota in Model.Notas)
             {
-                <li class="cartao">
+                <li class="cartao @nota.Cor.Classe()">
                     <div class="cartao-topo">
                         <partial name="_BadgePrioridade" model="nota.Prioridade" />
                         <time datetime="@nota.DataCriacao.ToString("s")" title="Criada em @nota.DataCriacao.ToString("dd/MM/yyyy 'às' HH:mm")">
@@ -64,9 +64,19 @@
                         </time>
                     </div>
 
-                    <h2 class="cartao-titulo text-break @(nota.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
-                        <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual">@nota.TituloExibicao()</a>
-                    </h2>
+                    @* Só uma lista: o título derivado seria o primeiro item repetido; fica só para leitores de tela. *@
+                    @if (nota.SoLista())
+                    {
+                        <h2 class="cartao-titulo cartao-titulo-oculto">
+                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual"><span class="visually-hidden">Lista: @nota.TituloExibicao()</span></a>
+                        </h2>
+                    }
+                    else
+                    {
+                        <h2 class="cartao-titulo text-break @(nota.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
+                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual">@nota.TituloExibicao()</a>
+                        </h2>
+                    }
 
                     @* Sem título, o título exibido já é o início da descrição: não repete o resumo. *@
                     @if (nota.Descricao is not null && !nota.SemTituloProprio())
@@ -74,7 +84,13 @@
                         <p class="cartao-resumo">@nota.Descricao</p>
                     }
 
+                    @if (nota.Itens.Count > 0)
+                    {
+                        <partial name="_ListaCartao" model="nota" />
+                    }
+
                     <div class="cartao-rodape">
+                        <partial name="_MenuCor" model="nota" />
                         <partial name="_BotaoArquivamento" model="nota" />
                     </div>
                 </li>

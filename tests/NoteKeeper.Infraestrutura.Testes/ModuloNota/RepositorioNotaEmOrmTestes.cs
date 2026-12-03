@@ -146,6 +146,117 @@ public sealed class RepositorioNotaEmOrmTestes
         await dbContext.CommitAsync();
     }
 
+    [TestMethod]
+    public async Task Cor_e_lista_devem_ser_salvas_e_carregadas()
+    {
+        Nota lista = new(null, null, Prioridade.Media, Cor.Verde, [new(null, "Pão"), new(null, "Leite", true)]);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(lista);
+            await dbContext.CommitAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+        Nota? salva = await new RepositorioNotaEmOrm(verificacao).SelecionarPorIdAsync(lista.Id);
+
+        Assert.IsNotNull(salva);
+        Assert.AreEqual(Cor.Verde, salva.Cor);
+        List<ItemChecklist> itens = salva.Itens.OrderBy(i => i.Ordem).ToList();
+        CollectionAssert.AreEqual(new[] { "Pão", "Leite" }, itens.Select(i => i.Texto).ToArray());
+        Assert.IsTrue(itens[1].Concluido);
+    }
+
+    [TestMethod]
+    public async Task Editar_deve_incluir_atualizar_e_remover_itens()
+    {
+        Nota lista = new("Mercado", null, Prioridade.Media, itens: [new(null, "Pão"), new(null, "Leite")]);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(lista);
+            await dbContext.CommitAsync();
+        }
+
+        Guid pao = lista.Itens.Single(i => i.Texto == "Pão").Id;
+
+        await AlterarAsync(lista.Id, n => n.Atualizar("Mercado", null, Prioridade.Media, Cor.Padrao,
+            [new(pao, "Pão integral", true), new(null, "Café")]));
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+        Nota? salva = await new RepositorioNotaEmOrm(verificacao).SelecionarPorIdAsync(lista.Id);
+
+        List<ItemChecklist> itens = salva!.Itens.OrderBy(i => i.Ordem).ToList();
+        CollectionAssert.AreEqual(new[] { "Pão integral", "Café" }, itens.Select(i => i.Texto).ToArray());
+        Assert.AreEqual(pao, itens[0].Id);
+        Assert.IsTrue(itens[0].Concluido);
+    }
+
+    [TestMethod]
+    public async Task AlternarItem_e_DefinirCor_devem_ser_persistidos()
+    {
+        Nota lista = new(null, null, Prioridade.Media, itens: [new(null, "Pão")]);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(lista);
+            await dbContext.CommitAsync();
+        }
+
+        Guid item = lista.Itens.Single().Id;
+
+        await AlterarAsync(lista.Id, n =>
+        {
+            n.AlternarItem(item);
+            n.DefinirCor(Cor.Roxo);
+        });
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+        Nota? salva = await new RepositorioNotaEmOrm(verificacao).SelecionarPorIdAsync(lista.Id);
+
+        Assert.AreEqual(Cor.Roxo, salva!.Cor);
+        Assert.IsTrue(salva.Itens.Single().Concluido);
+    }
+
+    [TestMethod]
+    public async Task Busca_deve_considerar_os_itens_da_lista()
+    {
+        Nota lista = new("Compras", null, Prioridade.Baixa, itens: [new(null, "Pilhas AA")]);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(lista);
+            await dbContext.CommitAsync();
+        }
+
+        List<Nota> resultado = await SelecionarAsync(new FiltroNotas { Busca = "pilhas" });
+
+        CollectionAssert.AreEqual(Ids(lista), Ids(resultado));
+    }
+
+    [TestMethod]
+    public async Task Excluir_deve_remover_os_itens_junto()
+    {
+        Nota lista = new(null, null, Prioridade.Baixa, itens: [new(null, "Pão")]);
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            dbContext.Notas.Add(lista);
+            await dbContext.CommitAsync();
+        }
+
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            RepositorioNotaEmOrm repositorio = new(dbContext);
+            repositorio.Excluir((await repositorio.SelecionarPorIdAsync(lista.Id))!);
+            await dbContext.CommitAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.AreEqual(0, await verificacao.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM ItensChecklist").SingleAsync());
+    }
+
     private static Guid[] Ids(params IEnumerable<EntidadeBase> entidades)
     {
         return entidades.Select(e => e.Id).ToArray();

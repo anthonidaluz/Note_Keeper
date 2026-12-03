@@ -16,7 +16,7 @@ public sealed record FiltroNotas
     public bool Arquivadas { get; init; }
 
     /// <summary>
-    /// Texto procurado no título e na descrição, sem diferenciar maiúsculas/minúsculas.
+    /// Texto procurado no título, na descrição e nos itens da lista, sem diferenciar maiúsculas/minúsculas.
     /// </summary>
     public string? Busca { get; init; }
 
@@ -32,7 +32,8 @@ public sealed record FiltroNotas
 
             notas = notas.Where(n =>
                 n.Titulo.ToUpper().Contains(termo)
-                || (n.Descricao != null && n.Descricao.ToUpper().Contains(termo)));
+                || (n.Descricao != null && n.Descricao.ToUpper().Contains(termo))
+                || n.Itens.Any(i => i.Texto.ToUpper().Contains(termo)));
         }
 
         return Ordenacao switch

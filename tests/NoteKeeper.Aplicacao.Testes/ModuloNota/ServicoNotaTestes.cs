@@ -217,4 +217,88 @@ public sealed class ServicoNotaTestes
             new[] { "Reunião com cliente", "Reunião de equipe" },
             resultado.Valor!.Select(n => n.Titulo).ToArray());
     }
+
+    [TestMethod]
+    public async Task Cadastrar_deve_salvar_cor_e_lista()
+    {
+        DadosNotaDto dados = new(null, null, Prioridade.Media, Cor.Azul, [new(null, "Pão"), new(null, "Leite")]);
+
+        Resultado<Guid> resultado = await servico.CadastrarAsync(dados);
+
+        Assert.IsTrue(resultado.Sucesso);
+        Nota nota = repositorioNota.Registros.Single();
+        Assert.AreEqual(Cor.Azul, nota.Cor);
+        Assert.HasCount(2, nota.Itens);
+    }
+
+    [TestMethod]
+    public async Task SelecionarPorId_deve_trazer_os_itens_na_ordem()
+    {
+        Resultado<Guid> cadastro = await servico.CadastrarAsync(
+            new DadosNotaDto("Mercado", null, Prioridade.Baixa, Itens: [new(null, "Pão"), new(null, "Leite"), new(null, "Café")]));
+
+        NotaDto nota = (await servico.SelecionarPorIdAsync(cadastro.Valor)).Valor!;
+
+        CollectionAssert.AreEqual(new[] { "Pão", "Leite", "Café" }, nota.Itens.Select(i => i.Texto).ToArray());
+    }
+
+    [TestMethod]
+    public async Task DefinirCor_deve_salvar_a_cor()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Media);
+        repositorioNota.Registros.Add(nota);
+
+        Resultado resultado = await servico.DefinirCorAsync(nota.Id, Cor.Rosa);
+
+        Assert.IsTrue(resultado.Sucesso);
+        Assert.AreEqual(Cor.Rosa, nota.Cor);
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task DefinirCor_deve_falhar_com_cor_invalida()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Media);
+        repositorioNota.Registros.Add(nota);
+
+        Resultado resultado = await servico.DefinirCorAsync(nota.Id, (Cor)99);
+
+        Assert.IsFalse(resultado.Sucesso);
+        Assert.AreEqual(0, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task AlternarItem_deve_marcar_o_item()
+    {
+        Nota nota = new(null, null, Prioridade.Media, itens: [new(null, "Pão")]);
+        repositorioNota.Registros.Add(nota);
+        ItemChecklist item = nota.Itens.Single();
+
+        Resultado resultado = await servico.AlternarItemAsync(nota.Id, item.Id);
+
+        Assert.IsTrue(resultado.Sucesso);
+        Assert.IsTrue(item.Concluido);
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task AlternarItem_deve_falhar_com_item_inexistente()
+    {
+        Nota nota = new(null, null, Prioridade.Media, itens: [new(null, "Pão")]);
+        repositorioNota.Registros.Add(nota);
+
+        Resultado resultado = await servico.AlternarItemAsync(nota.Id, Guid.NewGuid());
+
+        Assert.IsFalse(resultado.Sucesso);
+        Assert.AreEqual(ServicoNota.MensagemItemNaoEncontrado, resultado.Erros.Single());
+        Assert.AreEqual(0, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task AlternarItem_deve_falhar_com_nota_inexistente()
+    {
+        Resultado resultado = await servico.AlternarItemAsync(Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.AreEqual(ServicoNota.MensagemNaoEncontrada, resultado.Erros.Single());
+    }
 }

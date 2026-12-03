@@ -20,7 +20,7 @@
         <a class="voltar" asp-action="Index"><i class="bi bi-arrow-left"></i> Notas</a>
     }
 
-    <article class="folha folha-corpo">
+    <article class="folha folha-corpo @Model.Cor.Classe()">
         <partial name="_BadgePrioridade" model="Model.Prioridade" />
 
         <h1 class="detalhe-titulo">@Model.TituloExibicao()</h1>
@@ -38,9 +38,14 @@
         {
             <div class="detalhe-texto">@Model.Descricao</div>
         }
-        else
+        else if (Model.Itens.Count == 0)
         {
             <p class="detalhe-sem-texto">Esta nota não tem descrição.</p>
+        }
+
+        @if (Model.Itens.Count > 0)
+        {
+            <partial name="_ListaCartao" model="Model" />
         }
 
         <div class="detalhe-rodape">

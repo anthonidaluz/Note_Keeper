@@ -32,7 +32,9 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 |---|---|
 | Título | Opcional, até 100 caracteres |
 | Descrição | Opcional, até 1000 caracteres |
-| Título ou descrição | Pelo menos um dos dois é obrigatório |
+| Título, descrição ou lista | Pelo menos um dos três é obrigatório |
+| Cor | Padrão do tema ou uma de 11 cores escuras |
+| Lista de tarefas | Opcional: até 50 itens, cada um com texto (até 200 caracteres) e marcação de concluído |
 | Prioridade | Obrigatória: Baixa, Média ou Alta |
 | Arquivada | Padrão: não arquivada |
 | Data de criação | Definida na criação, imutável |
@@ -44,13 +46,14 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 
 | # | Regra |
 |---|---|
-| RN01 | A nota deve ter título ou descrição; nota vazia é recusada com "Informe um título ou uma descrição.". Sem título, a nota é exibida pelo início da descrição. |
+| RN01 | A nota deve ter título, descrição ou pelo menos um item na lista; nota vazia é recusada com "Informe um título, uma descrição ou um item da lista.". Sem título, a nota é exibida pelo início da descrição (ou, só com lista, pelo primeiro item). |
 | RN02 | Título da nota: até 100 caracteres. Descrição: até 1000. |
 | RN03–RN05 | *Removidas na entrega final* (regras de categoria). |
 | RN06 | A exclusão de nota é física, depois de confirmação na tela. |
 | RN07 | *Removida na entrega final* (exclusão de categoria). |
 | RN08 | Notas arquivadas não aparecem na listagem padrão, só na visão "Arquivadas", que tem a mesma ordenação. Podem ser desarquivadas. |
-| RN09 | A data de criação é definida automaticamente; a data de atualização é atualizada a cada edição ou mudança de arquivamento. |
+| RN09 | A data de criação é definida automaticamente; a data de atualização é atualizada a cada edição, mudança de arquivamento, troca de cor ou marcação de item. |
+| RN10 | Itens da lista mantêm a ordem informada; itens sem texto são ignorados. Excluir a nota exclui os itens. |
 | RN10 | *Removida na entrega final* (criação de categorias). |
 
 ---
@@ -71,9 +74,11 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 | RF08 | Visualizar nota | Mostra todos os campos e as datas. |
 | RF09 | Listar notas | Só notas não arquivadas, num mural de cartões; prioridade indicada pela cor e pelo nome. Sem título, o cartão mostra o início da descrição. |
 | RF10 | Filtrar por categoria | *Removido na entrega final.* |
-| RF11 | Buscar por texto | **Retirada da interface** (02/12/2026, a pedido): o header não tem mais campo de busca. O filtro do domínio ainda aceita `?busca=` no título e na descrição. |
+| RF11 | Buscar por texto | **Retirada da interface** (02/12/2026, a pedido): o header não tem mais campo de busca. O filtro do domínio ainda aceita `?busca=` no título, na descrição e nos itens da lista. |
 | RF12 | Ordenar | Por prioridade (padrão: Alta → Baixa, desempate pela data de criação mais recente), pelas mais recentes ou pelas mais antigas. |
 | RF13 | Arquivar / desarquivar | Ação na listagem e nos detalhes; visão separada "Arquivadas" com ordenação (RF12). |
+| RF15 | Cor do cartão | Ícone de paleta em cada cartão, com 11 cores escuras além da padrão; a cor muda na hora, sem recarregar. Também no formulário. |
+| RF16 | Lista de tarefas | Botão "Nova lista" na caixa de criação e editor de lista no formulário (Enter vai para o próximo item). No cartão, os itens têm caixas de seleção que salvam na hora; concluídos ficam riscados no fim. |
 
 
 ---
@@ -82,10 +87,10 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 
 | Tela | Funcionalidades |
 |---|---|
-| Lista de notas (ordenação) | RF09, RF12, RF13 |
+| Lista de notas (ordenação) | RF09, RF12, RF13, RF15, RF16 |
 | Notas arquivadas | RF13 (+ RF12) |
-| Cadastrar / Editar nota | RF05, RF06 |
-| Detalhes da nota | RF08, RF13 |
+| Cadastrar / Editar nota | RF05, RF06, RF15, RF16 |
+| Detalhes da nota | RF08, RF13, RF16 |
 | Confirmar exclusão de nota | RF07 |
 | Página de erro | Mensagem amigável em português para 404, 400, 405 e erros inesperados |
 
@@ -106,6 +111,7 @@ Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → v
 | **4. Arquivamento** | Arquivar/desarquivar, visão de arquivadas | ✅ Concluída |
 | **5. Polimento** | Mensagens de feedback, páginas de erro, revisão de UX e testes | ✅ Concluída |
 | **Entrega final** | Novo nome (RechKeeper); interface estilo Google Keep em tema escuro, com header numa linha no lugar da barra lateral; nota só com descrição e cores novas de prioridade; **categorias removidas** (migration `RemoveCategorias`) | ✅ Concluída |
+| **Cor e lista de tarefas** | Ícone de paleta no cartão (RF15) e listas com caixas de seleção (RF16); migration `AdicionaCorEListaDeTarefas` | ✅ Concluída |
 
 ### Ideias futuras (pós-MVP)
 

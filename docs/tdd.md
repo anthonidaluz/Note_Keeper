@@ -31,14 +31,37 @@
 | Campo | Tipo | Regras |
 |---|---|---|
 | `Id` | `Guid` | Gerado na criação |
-| `Titulo` | `string` | Até 100 caracteres; vazio permitido se houver descrição (RN01, RN02) |
+| `Titulo` | `string` | Até 100 caracteres; vazio permitido se houver descrição ou itens (RN01, RN02) |
 | `Descricao` | `string?` | Opcional, até 1000 caracteres (RN02) |
 | `Prioridade` | `Prioridade` (enum) | Obrigatório: `Baixa`, `Media`, `Alta` |
+| `Cor` | `Cor` (enum) | Padrão `Padrao` (RF15) |
+| `Itens` | `IReadOnlyCollection<ItemChecklist>` | Até 50 itens; ordem em `ItemChecklist.Ordem` (RF16, RN10) |
 | `Arquivada` | `bool` | Padrão `false` (RN08) |
 | `DataCriacao` | `DateTime` | Definida na criação, imutável (RN09) |
 | `DataAtualizacao` | `DateTime?` | Atualizada a cada edição (RN09) |
 
-`Validar()` recusa a nota sem título e sem descrição com `MensagemTituloOuDescricao`.
+`Validar()` recusa a nota sem título, sem descrição e sem itens com `MensagemTituloOuDescricao`, a cor fora do enum, mais de 50 itens e itens com mais de 200 caracteres.
+
+`DefinirCor(Cor)` troca a cor; `AlternarItem(Guid)` marca ou desmarca um item e devolve `false` se ele não for da nota. `Atualizar(...)` recebe a lista inteira como `DadosItemChecklist(Guid? Id, string? Texto, bool Concluido)`: itens com o `Id` de um item existente são atualizados no lugar (mesmo registro), os demais são criados, os ausentes são removidos e os sem texto, ignorados.
+
+#### `ItemChecklist`
+
+| Campo | Tipo | Regras |
+|---|---|---|
+| `Id` | `Guid` | Gerado na criação |
+| `Texto` | `string` | Até 200 caracteres |
+| `Concluido` | `bool` | Marcação do item |
+| `Ordem` | `int` | Posição na lista, a partir de 0 |
+
+O item só existe dentro da nota: não tem repositório próprio.
+
+#### Enum `Cor`
+
+```csharp
+public enum Cor { Padrao, Vermelho, Laranja, Amarelo, Verde, Turquesa, Azul, AzulEscuro, Roxo, Rosa, Marrom, Cinza }
+```
+
+Os tons ficam no CSS (`.cor-*` define `--cor-nota`); todos são escuros, para o texto claro manter contraste AA.
 
 #### Enum `Prioridade`
 
@@ -54,7 +77,7 @@ O valor numérico permite ordenar diretamente (Alta → Baixa).
 public enum OrdenacaoNotas { Prioridade = 0, MaisRecentes = 1, MaisAntigas = 2 }
 ```
 
-`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `Busca` e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
+`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `Busca` (título, descrição e itens da lista) e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
 
 - no repositório EF Core, é traduzido para SQL (`LIKE` parametrizado para a busca, `ORDER BY`);
 - nos testes, roda em memória sobre os repositórios simulados.
@@ -103,8 +126,9 @@ WebApp ──► Aplicacao ──► Dominio
 - `NoteKeeperDbContext` com `DbSet<Nota>`.
 - Configurações com `IEntityTypeConfiguration<T>`:
   - `Titulo` com `HasMaxLength` e `IsRequired` (texto vazio quando não há título).
-  - `Prioridade` guardada como `int`.
-- Migrations: `AdicionaCategorias` e `AdicionaNotas` (MVP) e `RemoveCategorias` (entrega final), que apaga as tabelas de categorias.
+  - `Prioridade` e `Cor` guardadas como `int`.
+  - Itens da lista com `OwnsMany` na tabela `ItensChecklist` (chave `Id`, FK `NotaId` com exclusão em cascata), carregados junto com a nota.
+- Migrations: `AdicionaCategorias` e `AdicionaNotas` (MVP), `RemoveCategorias` (entrega final), que apaga as tabelas de categorias, e `AdicionaCorEListaDeTarefas`, que cria a coluna `Cor` e a tabela `ItensChecklist`.
 - Connection string em `appsettings.json` (LocalDB em desenvolvimento) e segredos via User Secrets, se necessário.
 - Migrations aplicadas por `dotnet ef database update` (ou automaticamente em Development).
 
@@ -128,6 +152,8 @@ WebApp ──► Aplicacao ──► Dominio
 | Detalhes da nota | `/notas/detalhes/{id}` |
 | Confirmar exclusão de nota | `/notas/excluir/{id}` |
 | Arquivar / desarquivar (POST) | `/notas/arquivar/{id}`, `/notas/desarquivar/{id}` |
+| Trocar a cor (POST) | `/notas/cor/{id}` |
+| Marcar / desmarcar item (POST) | `/notas/alternar-item/{id}/{itemId}` |
 | Página de erro | `/erro` (exceção não tratada) e `/erro/{codigo}` (re-execução de 404, 400, 405...) |
 
 - Todas as ações que alteram dados são `POST` com token antiforgery (`[ValidateAntiForgeryToken]`).
@@ -136,6 +162,8 @@ WebApp ──► Aplicacao ──► Dominio
 - Sem barra lateral nem busca: o header (`_Layout`) é uma linha só, centralizada (`BarraSuperiorViewComponent`): a marca e as seções Notas e Arquivadas em pílulas `.chip` (`aria-current="page"` na atual; em telas estreitas, só ícones com `aria-label`).
 - Acima do mural, só a quantidade e a ordenação (formulário próprio), e só quando há notas. O filtro ainda aceita `?busca=`, mas a interface não tem campo de busca.
 - Clicar no cartão abre `/notas/editar/{id}?urlRetorno=…` (o link do título cobre o cartão inteiro com `::after`; o botão de arquivar fica por cima). Salvar ou cancelar volta para a `urlRetorno`, aceita só se for local; sem ela, volta para `/notas`. A edição tem o link "Excluir".
+- Cor e itens no cartão (`_MenuCor`, `_ListaCartao`): formulários `POST` comuns, que funcionam sem JavaScript (a paleta usa `<details>`). Com JavaScript, `site.js` envia em segundo plano com o cabeçalho `X-Requested-With: fetch`; o controller responde `204` e o cartão muda no lugar, sem recarregar nem perder a rolagem. Se o envio falhar, o formulário vai do jeito normal. As caixas dos itens e a paleta ficam acima do link que cobre o cartão; o texto do item abre a edição.
+- Editor da lista (`_EditorLista`, no formulário e na caixa de criação): campos `Itens[i].Id`, `Itens[i].Texto` e `Itens[i].Concluido`; o JavaScript refaz os índices a cada mudança. A última linha fica sempre vazia; escrever nela cria o item. Sem JavaScript, dá para incluir um item por vez.
 - Favicon: `wwwroot/favicon.svg` (R escuro sobre roxo), com `favicon.ico` (16, 32 e 48 px) para navegadores antigos.
 - Quadro de cartões em alvenaria (`_Listagem`, usado por Notas e Arquivadas): sem JavaScript é um CSS Grid simples; com JavaScript (`site.js`) usa linhas de 1px e cada cartão recebe `grid-row-end: span N` pela própria altura (recalculado com `ResizeObserver`). A ordem do HTML continua sendo a da ordenação, lida por linha. Nota sem título mostra o início da descrição no lugar do título.
 - `/` redireciona para `/notas`. A caixa "Criar uma nota…" envia para `POST /notas/cadastrar`; sem JavaScript ela fica sempre aberta.
@@ -150,7 +178,7 @@ O visual usa tokens em `wwwroot/css/site.css`, em tema escuro: fundo `#1e1f22`, 
 
 - **Domínio:** validações (título ou descrição, tamanhos, prioridade); arquivamento; `FiltroNotas` em memória.
 - **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados.
-- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão e a nota só com descrição. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
+- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata). Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
 
 ---
 

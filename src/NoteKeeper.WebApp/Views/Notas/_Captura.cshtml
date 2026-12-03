@@ -16,6 +16,9 @@
         <label for="captura-titulo" class="visually-hidden">Título da nota</label>
         <input id="captura-titulo" name="Titulo" class="captura-titulo" placeholder="Criar uma nota…"
                maxlength="100" autocomplete="off" />
+        <button type="button" class="btn btn-icone" data-nova-lista title="Nova lista" aria-label="Nova lista" hidden>
+            <i class="bi bi-check2-square"></i>
+        </button>
     </div>
 
     <div class="captura-detalhes">
@@ -23,6 +26,10 @@
             <label for="captura-descricao" class="visually-hidden">Descrição</label>
             <textarea id="captura-descricao" name="Descricao" class="captura-descricao" rows="3"
                       maxlength="1000" placeholder="Descrição (opcional)"></textarea>
+
+            <div class="captura-lista">
+                <partial name="_EditorLista" model="Enumerable.Empty<ItemFormularioViewModel>()" />
+            </div>
 
             <div class="captura-opcoes">
                 <partial name="_EscolhaPrioridade" model="(Prioridade?)Prioridade.Media" />

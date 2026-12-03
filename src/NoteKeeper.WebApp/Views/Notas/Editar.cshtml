@@ -12,7 +12,7 @@
 
     <h1 class="mb-4">Editar nota</h1>
 
-    <form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="folha folha-corpo">
+    <form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="folha folha-corpo @Model.Cor.Classe()" data-cor-alvo>
         <partial name="_Formulario" model="Model" />
     </form>
 </div>

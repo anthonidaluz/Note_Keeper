@@ -9,7 +9,7 @@
 
     <h1 class="mb-4">Nova nota</h1>
 
-    <form asp-action="Cadastrar" method="post" class="folha folha-corpo">
+    <form asp-action="Cadastrar" method="post" class="folha folha-corpo @Model.Cor.Classe()" data-cor-alvo>
         <partial name="_Formulario" model="Model" />
     </form>
 </div>

@@ -70,7 +70,7 @@
   --bs-border-color: var(--linha);
   --bs-border-radius: var(--raio-controle);
   --bs-link-color-rgb: 197, 138, 249;
-  --bs-link-hover-color-rgb: 253, 214, 99;
+  --bs-link-hover-color-rgb: 215, 174, 251;
   --bs-heading-color: var(--texto);
   --bs-emphasis-color: var(--texto);
   --bs-focus-ring-color: rgba(197, 138, 249, 0.25);
@@ -544,7 +544,7 @@ time {
   display: flex;
   flex-direction: column;
   padding: 0.875rem 1rem 0.625rem;
-  background: var(--superficie);
+  background: var(--cor-nota, var(--superficie));
   border: 1px solid var(--linha);
   border-radius: var(--raio-cartao);
   transition: border-color 0.15s ease;
@@ -610,13 +610,13 @@ time {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem;
+  gap: 0.25rem;
   margin-top: auto;
   padding-top: 0.75rem;
 }
 
 /* Ações dos cartões ficam acima do link que cobre o cartão */
-.cartao-rodape form {
+.cartao-rodape > form {
   position: relative;
   z-index: 1;
   flex: none;
@@ -632,6 +632,11 @@ time {
   .cartao:focus-within .cartao-rodape .btn-icone {
     opacity: 1;
   }
+}
+
+/* Só uma lista: o link do título existe (cobre o cartão e é lido por leitores de tela), mas não ocupa espaço */
+.cartao-titulo-oculto {
+  height: 0;
 }
 
 /* Nota sem título: o início da descrição faz as vezes de título, em tom mais suave. */
@@ -849,7 +854,7 @@ time {
 
 /* ---------- Superfície de conteúdo (formulários e detalhes) ---------- */
 .folha {
-  background: var(--superficie);
+  background: var(--cor-nota, var(--superficie));
   border: 1px solid var(--linha);
   border-radius: var(--raio-cartao);
 }
@@ -1133,5 +1138,310 @@ fieldset > legend.rotulo {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Cor do cartão (RF15) ----------
+   Tons escuros, para o texto claro do tema continuar legível (AA) sobre qualquer cor. */
+.cor-vermelho { --cor-nota: #5c2b29; }
+.cor-laranja { --cor-nota: #614a19; }
+.cor-amarelo { --cor-nota: #635d19; }
+.cor-verde { --cor-nota: #345920; }
+.cor-turquesa { --cor-nota: #16504b; }
+.cor-azul { --cor-nota: #2d555e; }
+.cor-azulescuro { --cor-nota: #1e3a5f; }
+.cor-roxo { --cor-nota: #42275e; }
+.cor-rosa { --cor-nota: #5b2245; }
+.cor-marrom { --cor-nota: #442f19; }
+.cor-cinza { --cor-nota: #3c3f43; }
+
+/* Sobre uma cor, os tons de texto e linha passam a ser translúcidos, para acompanhar o fundo */
+.com-cor {
+  --texto-suave: rgba(255, 255, 255, 0.84);
+  --texto-fraco: rgba(255, 255, 255, 0.76);
+  --linha: rgba(255, 255, 255, 0.14);
+}
+
+.cartao.com-cor,
+.folha.com-cor {
+  border-color: transparent;
+}
+
+.cartao.com-cor:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.folha.com-cor .form-control,
+.folha.com-cor .escolha-prioridade label {
+  background-color: rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.folha {
+  transition: background-color 0.15s ease;
+}
+
+/* Menu de cores do cartão: ícone de paleta que abre as amostras logo abaixo */
+.menu-cor {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.menu-cor > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.menu-cor > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu-cor[open] > summary {
+  opacity: 1;
+  color: var(--texto);
+  background: var(--superficie-suave);
+}
+
+/* O cartão com o menu aberto fica acima dos vizinhos, para a paleta não ficar por baixo deles */
+.cartao:has(.menu-cor[open]) {
+  z-index: 3;
+}
+
+.paleta {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  right: -0.5rem;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(6, 1.875rem);
+  gap: 0.375rem;
+  padding: 0.625rem;
+  background: var(--superficie-forte);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-controle);
+  box-shadow: var(--sombra);
+}
+
+.amostra-cor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+  background: var(--cor-nota, var(--superficie));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.amostra-cor:hover {
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.amostra-cor:focus-visible {
+  outline: 2px solid var(--acao);
+  outline-offset: 2px;
+}
+
+/* Cor atual: anel na cor de ação */
+.amostra-cor[aria-pressed="true"],
+.escolha-cor .btn-check:checked + .amostra-cor {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--acao);
+}
+
+.escolha-cor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.escolha-cor .amostra-cor {
+  width: 2rem;
+  height: 2rem;
+}
+
+.escolha-cor .btn-check:focus-visible + .amostra-cor {
+  outline: 2px solid var(--acao);
+  outline-offset: 4px;
+}
+
+/* ---------- Lista de tarefas (RF16) ---------- */
+
+/* No cartão: a caixa marca o item na hora; o texto, como o resto do cartão, abre a edição */
+.lista-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0.375rem 0 0;
+  padding: 0;
+  font-size: var(--t-sm);
+  line-height: 1.45;
+  list-style: none;
+}
+
+.item-lista {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  color: var(--texto-suave);
+}
+
+.item-lista form {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.caixa-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.1rem 0 0 -0.25rem;
+  padding: 0;
+  font-size: 1rem;
+  color: var(--texto-suave);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.caixa-item:hover {
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.caixa-item:focus-visible {
+  outline: 2px solid var(--acao);
+  outline-offset: 1px;
+}
+
+.item-texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-lista.concluido,
+.item-lista.concluido .caixa-item {
+  color: var(--texto-fraco);
+}
+
+.item-lista.concluido .item-texto {
+  text-decoration: line-through;
+}
+
+.folha .lista-cartao {
+  margin-bottom: 1.5rem;
+  font-size: var(--t-md);
+}
+
+/* No formulário e na caixa de criação: uma linha por item, a última sempre vazia para o próximo */
+.editor-itens {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-editor {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 0.25rem 0 0.5rem;
+  border-radius: var(--raio-controle);
+}
+
+.item-editor:focus-within {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.item-check {
+  flex: none;
+  margin: 0;
+}
+
+.item-mais {
+  display: none;
+  flex: none;
+  width: 1em;
+  color: var(--texto-fraco);
+}
+
+.item-novo .item-check {
+  display: none;
+}
+
+.item-novo .item-mais {
+  display: inline-block;
+}
+
+.item-campo {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.375rem 0;
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--texto);
+  background: transparent;
+  border: 0;
+}
+
+.item-campo:focus {
+  outline: none;
+}
+
+.item-campo::placeholder {
+  color: var(--texto-fraco);
+}
+
+.item-editor:has(.item-check:checked) .item-campo {
+  color: var(--texto-fraco);
+  text-decoration: line-through;
+}
+
+.btn-remover-item {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.8rem;
+}
+
+.item-novo .btn-remover-item {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .btn-remover-item {
+    opacity: 0;
+  }
+
+  .item-editor:hover .btn-remover-item,
+  .item-editor:focus-within .btn-remover-item {
+    opacity: 1;
+  }
+}
+
+/* Na caixa de criação, a lista só aparece depois de "Nova lista" (sem JavaScript, fica sempre à mostra) */
+.captura-lista {
+  padding: 0 1.25rem 0.75rem 2.75rem;
+}
+
+.captura[data-com-script]:not(.com-lista) .captura-lista {
+  display: none;
+}
+
+@media (max-width: 575.98px) {
+  .captura-lista {
+    padding-left: 0.75rem;
   }
 }

@@ -3,6 +3,8 @@
 Aplicação web para criar e organizar anotações por **prioridade**, no estilo do Google Keep, feita em ASP.NET Core MVC com Clean Architecture.
 
 - Notas com título e/ou descrição e prioridade (Baixa, Média, Alta).
+- Listas de tarefas com caixas de seleção, marcáveis direto no cartão.
+- Cor do cartão, escolhida pelo ícone de paleta.
 - Ordenação por prioridade ou data.
 - Arquivamento, com uma visão "Arquivadas" que tem a mesma ordenação.
 - Interface em tema escuro, com a caixa "Criar uma nota…" e um mural de cartões.

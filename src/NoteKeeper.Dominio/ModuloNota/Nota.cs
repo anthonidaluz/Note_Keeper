@@ -7,13 +7,24 @@ public class Nota : EntidadeBase
     public const int TamanhoMaximoTitulo = 100;
     public const int TamanhoMaximoDescricao = 1000;
 
-    public const string MensagemTituloOuDescricao = "Informe um título ou uma descrição.";
+    public const int QuantidadeMaximaItens = 50;
+
+    public const string MensagemTituloOuDescricao = "Informe um título, uma descrição ou um item da lista.";
+
+    private readonly List<ItemChecklist> itens = [];
 
     public string Titulo { get; private set; } = string.Empty;
 
     public string? Descricao { get; private set; }
 
     public Prioridade Prioridade { get; private set; }
+
+    public Cor Cor { get; private set; }
+
+    /// <summary>
+    /// Lista de tarefas da nota (RF16), na ordem definida por <see cref="ItemChecklist.Ordem"/>.
+    /// </summary>
+    public IReadOnlyCollection<ItemChecklist> Itens => itens;
 
     public bool Arquivada { get; private set; }
 
@@ -23,16 +34,26 @@ public class Nota : EntidadeBase
 
     protected Nota() { }
 
-    public Nota(string? titulo, string? descricao, Prioridade prioridade)
+    public Nota(
+        string? titulo,
+        string? descricao,
+        Prioridade prioridade,
+        Cor cor = Cor.Padrao,
+        IEnumerable<DadosItemChecklist>? itens = null)
     {
-        DefinirDados(titulo, descricao, prioridade);
+        DefinirDados(titulo, descricao, prioridade, cor, itens);
 
         DataCriacao = DateTime.Now;
     }
 
-    public void Atualizar(string? titulo, string? descricao, Prioridade prioridade)
+    public void Atualizar(
+        string? titulo,
+        string? descricao,
+        Prioridade prioridade,
+        Cor cor = Cor.Padrao,
+        IEnumerable<DadosItemChecklist>? itens = null)
     {
-        DefinirDados(titulo, descricao, prioridade);
+        DefinirDados(titulo, descricao, prioridade, cor, itens);
 
         DataAtualizacao = DateTime.Now;
     }
@@ -54,13 +75,45 @@ public class Nota : EntidadeBase
     }
 
     /// <summary>
-    /// Título e descrição são opcionais, mas a nota precisa de pelo menos um dos dois (RN01).
+    /// Troca a cor do cartão (RF15). Não faz nada se a cor já for a mesma.
+    /// </summary>
+    public void DefinirCor(Cor cor)
+    {
+        if (Cor == cor)
+        {
+            return;
+        }
+
+        Cor = cor;
+        DataAtualizacao = DateTime.Now;
+    }
+
+    /// <summary>
+    /// Marca ou desmarca um item da lista (RF16). Retorna <c>false</c> se o item não for desta nota.
+    /// </summary>
+    public bool AlternarItem(Guid itemId)
+    {
+        ItemChecklist? item = itens.FirstOrDefault(i => i.Id == itemId);
+
+        if (item is null)
+        {
+            return false;
+        }
+
+        item.Alternar();
+        DataAtualizacao = DateTime.Now;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Título, descrição e lista são opcionais, mas a nota precisa de pelo menos um dos dois (RN01).
     /// </summary>
     public override List<string> Validar()
     {
         List<string> erros = [];
 
-        if (Titulo.Length == 0 && Descricao is null)
+        if (Titulo.Length == 0 && Descricao is null && itens.Count == 0)
         {
             erros.Add(MensagemTituloOuDescricao);
         }
@@ -80,6 +133,21 @@ public class Nota : EntidadeBase
             erros.Add("A prioridade informada é inválida.");
         }
 
+        if (!Enum.IsDefined(Cor))
+        {
+            erros.Add("A cor informada é inválida.");
+        }
+
+        if (itens.Count > QuantidadeMaximaItens)
+        {
+            erros.Add($"A lista deve ter no máximo {QuantidadeMaximaItens} itens.");
+        }
+
+        if (itens.Any(i => i.Texto.Length > ItemChecklist.TamanhoMaximoTexto))
+        {
+            erros.Add($"Cada item da lista deve ter no máximo {ItemChecklist.TamanhoMaximoTexto} caracteres.");
+        }
+
         return erros;
     }
 
@@ -97,10 +165,51 @@ public class Nota : EntidadeBase
         DataAtualizacao = DateTime.Now;
     }
 
-    private void DefinirDados(string? titulo, string? descricao, Prioridade prioridade)
+    private void DefinirDados(
+        string? titulo,
+        string? descricao,
+        Prioridade prioridade,
+        Cor cor,
+        IEnumerable<DadosItemChecklist>? itens)
     {
         Titulo = titulo?.Trim() ?? string.Empty;
         Descricao = string.IsNullOrWhiteSpace(descricao) ? null : descricao.Trim();
         Prioridade = prioridade;
+        Cor = cor;
+        DefinirItens(itens ?? []);
+    }
+
+    /// <summary>
+    /// Substitui a lista pela informada, na mesma ordem, ignorando itens sem texto. Um item com o
+    /// <see cref="DadosItemChecklist.Id"/> de um item existente é atualizado no lugar (mesmo registro).
+    /// </summary>
+    private void DefinirItens(IEnumerable<DadosItemChecklist> dados)
+    {
+        List<ItemChecklist> novaLista = [];
+
+        foreach (DadosItemChecklist dado in dados)
+        {
+            if (string.IsNullOrWhiteSpace(dado.Texto))
+            {
+                continue;
+            }
+
+            string texto = dado.Texto.Trim();
+            int ordem = novaLista.Count;
+
+            ItemChecklist? existente = itens.FirstOrDefault(i => i.Id == dado.Id && !novaLista.Contains(i));
+
+            if (existente is null)
+            {
+                novaLista.Add(new ItemChecklist(texto, dado.Concluido, ordem));
+                continue;
+            }
+
+            existente.Atualizar(texto, dado.Concluido, ordem);
+            novaLista.Add(existente);
+        }
+
+        itens.RemoveAll(i => !novaLista.Contains(i));
+        itens.AddRange(novaLista.Where(i => !itens.Contains(i)));
     }
 }
