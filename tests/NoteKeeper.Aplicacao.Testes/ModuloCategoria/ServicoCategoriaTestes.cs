@@ -137,4 +137,28 @@ public sealed class ServicoCategoriaTestes
         CollectionAssert.AreEqual(new[] { "Casa", "trabalho" }, categorias.Select(c => c.Titulo).ToArray());
         CollectionAssert.AreEqual(new[] { 1, 2 }, categorias.Select(c => c.QuantidadeNotas).ToArray());
     }
+
+    [TestMethod]
+    public async Task SelecionarTodos_deve_trazer_as_notas_ativas_mais_recentes_de_cada_categoria()
+    {
+        Categoria trabalho = new("Trabalho");
+        Categoria vazia = new("Vazia");
+        repositorio.Registros.AddRange([trabalho, vazia]);
+
+        Nota arquivada = new("Arquivada", null, Prioridade.Baixa, categorias: [trabalho]);
+        arquivada.Arquivar();
+        repositorio.Notas.Add(arquivada);
+
+        for (int i = 1; i <= ServicoCategoria.QuantidadeNotasRecentes + 1; i++)
+        {
+            repositorio.Notas.Add(new Nota($"Nota {i}", null, Prioridade.Media, categorias: [trabalho]));
+        }
+
+        List<CategoriaDto> categorias = (await servico.SelecionarTodosAsync()).Valor!;
+
+        CategoriaDto comNotas = categorias.Single(c => c.Id == trabalho.Id);
+        Assert.HasCount(ServicoCategoria.QuantidadeNotasRecentes, comNotas.NotasRecentes);
+        Assert.IsFalse(comNotas.NotasRecentes.Any(n => n.Titulo == "Arquivada"));
+        Assert.IsEmpty(categorias.Single(c => c.Id == vazia.Id).NotasRecentes);
+    }
 }

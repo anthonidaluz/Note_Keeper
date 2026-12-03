@@ -64,6 +64,20 @@ public sealed class RepositorioCategoriaEmOrmTestes
     }
 
     [TestMethod]
+    public async Task Notas_recentes_devem_trazer_so_as_ativas_e_respeitar_a_quantidade()
+    {
+        await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();
+        RepositorioCategoriaEmOrm repositorio = new(dbContext);
+
+        Dictionary<Guid, List<ResumoNota>> recentes = await repositorio.SelecionarNotasRecentesPorCategoriaAsync(3);
+        Dictionary<Guid, List<ResumoNota>> limitadas = await repositorio.SelecionarNotasRecentesPorCategoriaAsync(1);
+
+        CollectionAssert.AreEquivalent(new[] { relatorio.Id, planilha.Id }, recentes[trabalho.Id].Select(n => n.Id).ToArray());
+        Assert.AreEqual("Planilha", recentes[casa.Id].Single().Titulo);
+        Assert.HasCount(1, limitadas[trabalho.Id]);
+    }
+
+    [TestMethod]
     public async Task SelecionarPorIds_deve_ignorar_ids_inexistentes()
     {
         await using NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto();

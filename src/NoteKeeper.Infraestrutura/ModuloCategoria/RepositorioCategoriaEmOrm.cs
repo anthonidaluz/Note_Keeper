@@ -37,4 +37,31 @@ public class RepositorioCategoriaEmOrm(NoteKeeperDbContext contexto)
             .Select(c => new { c.Id, Quantidade = c.Notas.Count(n => !n.Arquivada) })
             .ToDictionaryAsync(x => x.Id, x => x.Quantidade);
     }
+
+    public async Task<Dictionary<Guid, List<ResumoNota>>> SelecionarNotasRecentesPorCategoriaAsync(int quantidade)
+    {
+        var categorias = await registros
+            .Select(c => new
+            {
+                c.Id,
+                Notas = c.Notas
+                    .Where(n => !n.Arquivada)
+                    .OrderByDescending(n => n.DataCriacao)
+                    .Take(quantidade)
+                    .Select(n => new
+                    {
+                        n.Id,
+                        n.Titulo,
+                        n.Descricao,
+                        PrimeiroItem = n.Itens.OrderBy(i => i.Ordem).Select(i => i.Texto).FirstOrDefault()
+                    })
+                    .ToList()
+            })
+            .AsSplitQuery()
+            .ToListAsync();
+
+        return categorias.Where(c => c.Notas.Count > 0).ToDictionary(
+            c => c.Id,
+            c => c.Notas.Select(n => new ResumoNota(n.Id, n.Titulo, n.Descricao, n.PrimeiroItem)).ToList());
+    }
 }

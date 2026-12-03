@@ -126,6 +126,70 @@ public sealed class NotaTestes
     }
 
     [TestMethod]
+    public void Deve_iniciar_nao_fixada()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+
+        Assert.IsFalse(nota.Fixada);
+    }
+
+    [TestMethod]
+    public void Fixar_deve_marcar_a_nota_e_definir_data_de_atualizacao()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+
+        Assert.IsTrue(nota.DefinirFixacao(true));
+
+        Assert.IsTrue(nota.Fixada);
+        Assert.IsNotNull(nota.DataAtualizacao);
+    }
+
+    [TestMethod]
+    public void Desafixar_deve_tirar_a_nota_do_topo()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.DefinirFixacao(true);
+
+        Assert.IsTrue(nota.DefinirFixacao(false));
+
+        Assert.IsFalse(nota.Fixada);
+    }
+
+    [TestMethod]
+    public void Fixar_nota_ja_fixada_nao_deve_alterar_a_data_de_atualizacao()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.DefinirFixacao(true);
+        DateTime? atualizacao = nota.DataAtualizacao;
+
+        nota.DefinirFixacao(true);
+
+        Assert.AreEqual(atualizacao, nota.DataAtualizacao);
+    }
+
+    [TestMethod]
+    public void Nota_arquivada_nao_pode_ser_fixada()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.Arquivar();
+
+        Assert.IsFalse(nota.DefinirFixacao(true));
+
+        Assert.IsFalse(nota.Fixada);
+    }
+
+    [TestMethod]
+    public void Arquivar_deve_desafixar_a_nota()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.DefinirFixacao(true);
+
+        nota.Arquivar();
+
+        Assert.IsFalse(nota.Fixada);
+    }
+
+    [TestMethod]
     public void Arquivar_deve_marcar_como_arquivada_e_definir_data_de_atualizacao()
     {
         Nota nota = new("Reunião", null, Prioridade.Baixa);

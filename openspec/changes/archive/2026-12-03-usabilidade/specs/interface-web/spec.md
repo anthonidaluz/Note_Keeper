@@ -1,0 +1,174 @@
+## MODIFIED Requirements
+
+### Requirement: Header numa linha só
+Todas as páginas SHALL exibir no topo um header numa única linha horizontal, centralizada, com a marca "RechKeeper", e as seções Notas, Categorias e Arquivadas (a atual destacada). As seções MUST seguir o mesmo formato, com cantos quase retos como a caixa "Criar uma nota…", a mesma altura e borda, e o selecionado destacado em roxo. Os nomes das seções MUST continuar visíveis até a largura de celular. A interface MUST NOT ter barra lateral nem campo de busca.
+
+#### Scenario: Header centralizado e uniforme
+- **WHEN** o usuário abre qualquer página numa tela larga
+- **THEN** a marca e as seções aparecem centralizadas, as seções como botões de cantos quase retos, do mesmo tamanho
+
+#### Scenario: Navegar pelo header
+- **WHEN** o usuário clica em "Categorias" no header
+- **THEN** a tela de categorias é exibida e "Categorias" aparece destacada
+
+#### Scenario: Header em tela média
+- **WHEN** a página é aberta com 800 px de largura
+- **THEN** as seções mostram ícone e nome
+
+#### Scenario: Header no celular
+- **WHEN** a página é aberta com 360 px de largura
+- **THEN** Notas, Categorias e Arquivadas aparecem como ícones com rótulo acessível e nada rola na horizontal
+
+### Requirement: Caixa de criação central no mural
+A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "Criar uma nota…", que mostra só o título enquanto fechada e se abre ao clicar ou focar, revelando descrição e prioridade por cor. Com JavaScript, a caixa MUST já aparecer fechada ao carregar a página, sem se abrir e recolher. Clicar na prioridade com a caixa ainda vazia MUST NOT fechá-la. Sem JavaScript, a caixa MUST ficar sempre aberta. A nota MUST poder ser salva só com título ou só com descrição, sem aviso de sucesso.
+
+#### Scenario: Abrir a caixa
+- **WHEN** o usuário clica em "Criar uma nota…"
+- **THEN** a caixa se expande mostrando descrição, prioridade e os botões "Fechar" e "Salvar nota"
+
+#### Scenario: Carregar sem piscar
+- **WHEN** a página de notas carrega
+- **THEN** a caixa aparece fechada desde o primeiro quadro
+
+#### Scenario: Salvar pela caixa
+- **WHEN** o usuário preenche o título e pressiona Enter ou clica em "Salvar nota"
+- **THEN** a nota é criada e aparece no mural de cartões, sem aviso
+
+#### Scenario: Salvar só com descrição
+- **WHEN** o usuário deixa o título vazio, escreve uma descrição e salva
+- **THEN** a nota é criada e o cartão mostra o início da descrição no lugar do título
+
+#### Scenario: Fechar a caixa
+- **WHEN** o usuário pressiona Esc ou clica em "Fechar"
+- **THEN** a caixa volta ao estado fechado e os campos são limpos
+
+### Requirement: Notas exibidas em mural de cartões
+As notas SHALL aparecer em cartões organizados em colunas que se ajustam à largura da tela, com cartões de alturas diferentes encaixados sem lacunas de linha. Cada cartão MUST mostrar prioridade, título (ou o início da descrição, quando não há título), início da descrição, a lista de tarefas (quando houver), data de criação, o alfinete (só nas notas ativas), o ícone de cor e a ação de arquivar ou desarquivar. Com mouse, o ícone de cor e o de arquivar MUST aparecer por cima do canto do cartão ao passar o mouse ou focar, sem reservar espaço vazio embaixo; em telas de toque, ficam sempre à vista.
+
+#### Scenario: Cartões de tamanhos diferentes
+- **WHEN** o mural tem notas com descrições de tamanhos variados
+- **THEN** cada coluna empilha os cartões com espaçamento uniforme, sem espaços vazios alinhados por linha
+
+#### Scenario: Conteúdo do cartão
+- **WHEN** o usuário vê um cartão
+- **THEN** ele mostra prioridade, título, início da descrição, os itens da lista, data, o ícone de paleta e o botão de arquivar ou desarquivar, na cor escolhida para a nota
+
+#### Scenario: Ações sem faixa vazia
+- **WHEN** o usuário passa o mouse sobre um cartão
+- **THEN** a paleta e o arquivar aparecem no canto inferior, e a altura do cartão não muda
+
+### Requirement: Cartão abre a edição
+Clicar em qualquer parte de um cartão, fora dos botões (alfinete, arquivar, paleta e caixas dos itens), SHALL abrir a edição da nota num modal por cima do mural, na cor da nota, sem trocar de página. Ao salvar, o modal MUST fechar e só o mural MUST ser atualizado, com a mesma ordenação, sem recarregar a página nem mostrar aviso; fechar com alterações não salvas MUST pedir confirmação. Sem JavaScript, o cartão SHALL levar à página de edição, que volta para a mesma lista.
+
+#### Scenario: Clicar no cartão abre a edição
+- **WHEN** o usuário clica num cartão do mural
+- **THEN** a nota abre num modal sobre o mural, com o cursor no título, e a URL da página não muda
+
+#### Scenario: Salvar pelo modal
+- **WHEN** o usuário altera a descrição no modal e clica em "Salvar" (ou aperta Ctrl+Enter)
+- **THEN** o modal fecha, o mural mostra a nota atualizada na mesma ordenação sem recarregar a página, e o foco volta para o cartão
+
+#### Scenario: Erro de validação no modal
+- **WHEN** o usuário apaga o título, a descrição e os itens e clica em "Salvar"
+- **THEN** o modal continua aberto e mostra "Informe um título, uma descrição ou um item da lista."
+
+#### Scenario: Fechar sem salvar
+- **WHEN** o usuário aperta Esc, clica fora da nota ou em "Cancelar"
+- **THEN** sem alterações, o modal fecha na hora; com alterações, o rodapé pergunta "Descartar as alterações?", com "Continuar editando" e "Descartar"
+
+#### Scenario: Ordem de leitura acessível
+- **WHEN** o usuário navega pelo mural com teclado ou leitor de tela
+- **THEN** os cartões são percorridos na ordem definida pela ordenação escolhida, e ao fechar o modal o foco volta para o cartão de onde ele foi aberto
+
+### Requirement: Páginas secundárias na mesma linguagem
+Os formulários de cadastro e edição, os detalhes da nota, as confirmações de exclusão, os avisos de ação e a página de erro SHALL seguir a mesma linguagem visual, com conteúdo numa coluna central de leitura confortável. Avisos MUST aparecer só quando há o que desfazer (arquivar, desarquivar, excluir) ou quando algo dá errado.
+
+#### Scenario: Aviso após ação
+- **WHEN** o usuário arquiva ou exclui algo
+- **THEN** um aviso discreto confirma a ação e some sozinho, podendo ser fechado antes
+
+#### Scenario: Sem aviso ao criar ou editar
+- **WHEN** o usuário cria ou edita uma nota ou categoria
+- **THEN** nenhum aviso aparece
+
+#### Scenario: Página de erro
+- **WHEN** o usuário acessa um endereço inexistente
+- **THEN** a página de erro aparece na mesma linguagem visual, com mensagem em português e link de volta para as notas
+
+### Requirement: Tela de categorias no estilo do mural de notas
+A tela de Categorias SHALL ter a caixa "Criar uma categoria…" no topo, que abre com a escolha de cor, e as categorias num mural de cartões na cor de cada uma, em ordem alfabética. Cada cartão MUST mostrar até 3 notas ativas mais recentes da categoria e a quantidade de notas ativas, que leva às notas da categoria, e ter o ícone de paleta e o de excluir. Clicar no cartão SHALL abrir a edição num modal, como na nota. Excluir pelo cartão ou pelo modal MUST oferecer "Desfazer"; sem JavaScript, a confirmação mostra quantas notas perdem a categoria. Sem categorias, a tela MUST mostrar só a caixa, no centro.
+
+#### Scenario: Criar uma categoria
+- **WHEN** o usuário digita "Trabalho" na caixa, escolhe azul e aperta Enter
+- **THEN** o mural mostra o cartão azul "Trabalho" com "0 notas"
+
+#### Scenario: Prévia das notas
+- **WHEN** a categoria "Casa" tem a nota ativa "Mercado"
+- **THEN** o cartão "Casa" mostra "Mercado" acima de "1 nota"
+
+#### Scenario: Editar pelo cartão
+- **WHEN** o usuário clica no cartão "Casa", muda o nome para "Casa e família" e salva
+- **THEN** o modal fecha e o mural mostra "Casa e família", sem trocar de página
+
+#### Scenario: Excluir com Desfazer
+- **WHEN** o usuário clica no ícone de excluir de uma categoria e depois em "Desfazer"
+- **THEN** o cartão some, volta ao clicar em "Desfazer", e a categoria não é excluída
+
+#### Scenario: Confirmar a exclusão
+- **WHEN** sem JavaScript, o usuário clica no ícone de excluir de uma categoria usada por uma nota
+- **THEN** a confirmação mostra "1 nota perde esta categoria. As notas não são apagadas."
+
+### Requirement: Categorias no cartão e filtro por categoria
+O cartão da nota SHALL mostrar as categorias como etiquetas, com um quadradinho na cor e o nome (a cor nunca é a única informação; o quadradinho não se confunde com a bolinha da prioridade). Acima do mural, uma linha com "Todas" e cada categoria SHALL filtrar com um clique e marcar a opção atual; clicar numa etiqueta do cartão MUST ter o mesmo efeito. Com o filtro ativo, a caixa "Criar uma nota…" SHALL vir com a categoria marcada. A caixa, o modal e o formulário da nota SHALL permitir marcar as categorias.
+
+#### Scenario: Filtrar pela linha de categorias
+- **WHEN** o usuário clica em "Casa" na linha acima do mural
+- **THEN** o mural mostra só as notas de "Casa", e "Casa" aparece marcada na linha
+
+#### Scenario: Filtrar pela etiqueta
+- **WHEN** o usuário clica na etiqueta "Trabalho" de um cartão
+- **THEN** o mural mostra só as notas de "Trabalho", e "Trabalho" aparece marcada na linha
+
+#### Scenario: Voltar a todas
+- **WHEN** o mural está filtrado e o usuário clica em "Todas"
+- **THEN** o mural volta a mostrar todas as notas
+
+#### Scenario: Criar dentro do filtro
+- **WHEN** o mural está filtrado por "Trabalho" e o usuário cria uma nota pela caixa
+- **THEN** a nota nasce com a categoria "Trabalho" e aparece no mural filtrado
+
+#### Scenario: Sem categorias criadas
+- **WHEN** não existe nenhuma categoria e o usuário abre o modal de uma nota
+- **THEN** no lugar das etiquetas aparece "Nenhuma categoria ainda." com o link "Criar categorias"
+
+## ADDED Requirements
+
+### Requirement: Desfazer no lugar da confirmação
+No mural, arquivar, desarquivar e excluir (a nota pelo modal; a categoria pelo cartão ou pelo modal) SHALL tirar o cartão na hora e mostrar um aviso com "Desfazer" por alguns segundos. "Desfazer" MUST devolver o cartão sem alterar nada no servidor. A ação MUST ser concluída ao fim do tempo, ao fechar o aviso, ao fazer outra ação com "Desfazer" ou ao sair da página. Se a conclusão falhar, o cartão MUST voltar e um aviso de erro aparece. Sem JavaScript, valem a página de confirmação e o aviso de antes.
+
+#### Scenario: Arquivar e desfazer
+- **WHEN** o usuário arquiva uma nota e clica em "Desfazer"
+- **THEN** o cartão volta ao mural e a nota não aparece em "Arquivadas"
+
+#### Scenario: Arquivar e esperar
+- **WHEN** o usuário arquiva uma nota e espera o aviso sumir
+- **THEN** a nota aparece em "Arquivadas"
+
+#### Scenario: Excluir pelo modal
+- **WHEN** o usuário clica em "Excluir" no modal de uma nota
+- **THEN** o modal fecha, o cartão some, aparece "Nota excluída." com "Desfazer" e a URL não muda
+
+#### Scenario: Sair antes do tempo
+- **WHEN** o usuário exclui uma nota e navega para outra seção antes de o aviso sumir
+- **THEN** a nota é excluída
+
+### Requirement: Notas fixadas no topo do mural
+Cada cartão de nota ativa SHALL ter um alfinete, que aparece ao passar o mouse e fica à vista quando a nota está fixada. Fixar ou desafixar MUST salvar na hora e atualizar o mural sem recarregar a página. Havendo notas fixadas, o mural SHALL mostrar a seção "Fixadas" no topo e as demais em "Outras", cada uma com a ordenação escolhida. Em "Arquivadas" não há alfinete.
+
+#### Scenario: Fixar pelo cartão
+- **WHEN** o usuário clica no alfinete do cartão "Mercado"
+- **THEN** "Mercado" passa para a seção "Fixadas", no topo, e o alfinete fica preenchido
+
+#### Scenario: Desafixar
+- **WHEN** o usuário clica no alfinete de uma nota fixada, a única
+- **THEN** a nota volta para o mural sem as seções "Fixadas" e "Outras"

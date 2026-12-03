@@ -20,4 +20,10 @@ public interface IRepositorioCategoria : IRepositorio<Categoria>
     /// Quantidade de notas ativas (não arquivadas) de cada categoria, indexada pelo id da categoria (RF04).
     /// </summary>
     Task<Dictionary<Guid, int>> ContarNotasAtivasPorCategoriaAsync();
+
+    /// <summary>
+    /// As notas ativas mais recentes de cada categoria, no máximo <paramref name="quantidade"/> por
+    /// categoria, indexadas pelo id da categoria. Categorias sem notas ativas não aparecem.
+    /// </summary>
+    Task<Dictionary<Guid, List<ResumoNota>>> SelecionarNotasRecentesPorCategoriaAsync(int quantidade);
 }

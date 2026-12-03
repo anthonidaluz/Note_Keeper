@@ -14,6 +14,8 @@ public class ServicoNota(
 
     public const string MensagemItemNaoEncontrado = "Item da lista não encontrado.";
 
+    public const string MensagemFixarArquivada = "Notas arquivadas não podem ser fixadas.";
+
     public async Task<Resultado<Guid>> CadastrarAsync(DadosNotaDto dados)
     {
         List<Categoria> categorias = await SelecionarCategoriasAsync(dados.CategoriaIds) ?? [];
@@ -94,6 +96,21 @@ public class ServicoNota(
     public Task<Resultado> DesarquivarAsync(Guid id) => AlterarAsync(id, nota =>
     {
         nota.Desarquivar();
+        return null;
+    });
+
+    /// <summary>
+    /// Fixa a nota no topo do mural (RF17). Notas arquivadas não podem ser fixadas.
+    /// </summary>
+    public Task<Resultado> FixarAsync(Guid id) =>
+        AlterarAsync(id, nota => nota.DefinirFixacao(true) ? null : MensagemFixarArquivada);
+
+    /// <summary>
+    /// Tira a nota do topo do mural (RF17).
+    /// </summary>
+    public Task<Resultado> DesafixarAsync(Guid id) => AlterarAsync(id, nota =>
+    {
+        nota.DefinirFixacao(false);
         return null;
     });
 

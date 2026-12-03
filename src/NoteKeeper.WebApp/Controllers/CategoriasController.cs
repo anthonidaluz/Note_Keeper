@@ -52,8 +52,7 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
             return View(viewModel);
         }
 
-        TempData["Sucesso"] = $"Categoria \"{viewModel.Titulo!.Trim()}\" criada.";
-
+        // Sem aviso: a categoria nova no mural já confirma.
         return RedirectToAction(nameof(Index));
     }
 
@@ -107,9 +106,7 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
             return await ExibirEdicaoComErrosAsync(viewModel);
         }
 
-        TempData["Sucesso"] = $"Categoria \"{viewModel.Titulo!.Trim()}\" editada.";
-
-        // O modal recarrega o mural, que mostra o aviso e a categoria já atualizada.
+        // Sem aviso; pelo modal, o mural é atualizado no lugar.
         return ViaScript ? NoContent() : RedirectToAction(nameof(Index));
     }
 
@@ -153,6 +150,12 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
     public async Task<IActionResult> ConfirmarExclusao(Guid id)
     {
         Resultado resultado = await servicoCategoria.ExcluirAsync(id);
+
+        // Pelo JavaScript (excluir com "Desfazer"), responde sem corpo.
+        if (ViaScript)
+        {
+            return resultado.Sucesso ? NoContent() : NotFound();
+        }
 
         if (!resultado.Sucesso)
         {

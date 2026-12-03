@@ -241,8 +241,8 @@ time {
   color: var(--acao);
 }
 
-/* Telas médias: as seções ficam só com ícone (o rótulo continua no aria-label). */
-@media (max-width: 991.98px) {
+/* Celular: as seções ficam só com ícone (o rótulo continua no aria-label). */
+@media (max-width: 575.98px) {
   .secao {
     width: 2.25rem;
     padding: 0;
@@ -389,11 +389,14 @@ time {
   overflow: hidden;
 }
 
-.captura.recolhida .captura-detalhes {
+.captura.recolhida .captura-detalhes,
+.js .captura:not([data-com-script]) .captura-detalhes {
   grid-template-rows: 0fr;
 }
 
-.captura.recolhida .captura-interno {
+/* Com script, a caixa já nasce fechada (a classe js vem do <head>): não aparece aberta e se recolhe */
+.captura.recolhida .captura-interno,
+.js .captura:not([data-com-script]) .captura-interno {
   visibility: hidden;
 }
 
@@ -632,6 +635,18 @@ time {
   .cartao:hover .cartao-rodape .btn-icone,
   .cartao:focus-within .cartao-rodape .btn-icone {
     opacity: 1;
+  }
+
+  /* Com mouse, as ações aparecem por cima do canto do cartão, sem reservar uma faixa vazia embaixo */
+  .cartao-rodape {
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0.375rem;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    background: var(--cor-nota, var(--superficie));
+    border-radius: var(--raio-controle);
   }
 }
 
@@ -1725,13 +1740,14 @@ a.etiqueta:focus-visible {
   outline-offset: 2px;
 }
 
+/* Quadradinho na cor da categoria: diferente da bolinha redonda da prioridade */
 .etiqueta-cor {
   flex: none;
   width: 0.625rem;
   height: 0.625rem;
   background: var(--cor-nota, var(--superficie-forte));
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
+  border-radius: 2px;
 }
 
 .folha .etiquetas {
@@ -1790,27 +1806,6 @@ a.etiqueta:focus-visible {
   margin-top: 0.75rem;
 }
 
-/* Filtro por categoria acima do mural de notas: o nome e o X para voltar a todas */
-.filtro-categoria {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-left: 0.75rem;
-  padding: 0.125rem 0.125rem 0.125rem 0.625rem;
-  font-weight: 500;
-  color: var(--texto);
-  background: var(--superficie);
-  border: 1px solid var(--linha-forte);
-  border-radius: var(--raio-controle);
-}
-
-.btn-limpar-filtro {
-  width: 1.75rem;
-  height: 1.75rem;
-  font-size: 0.75rem;
-  border-radius: 6px;
-}
-
 /* Cartão de categoria: o nome em destaque e a quantidade de notas, que leva às notas dela */
 .cartao-categoria {
   min-height: 7.5rem;
@@ -1867,4 +1862,143 @@ a.etiqueta:focus-visible {
 
 .modal-acoes .btn-excluir-modal {
   margin-left: -0.75rem;
+}
+
+/* ---------- Usabilidade: filtro por categoria, fixadas, prévia de categoria, Desfazer ---------- */
+
+/* Linha de categorias acima do mural: "Todas" e cada categoria, a um clique */
+.filtro-categorias {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0 0 0.75rem;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filtro-opcao {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  font-size: var(--t-sm);
+  font-weight: 500;
+  color: var(--texto-suave);
+  text-decoration: none;
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.filtro-opcao:hover {
+  color: var(--texto);
+  border-color: var(--linha-forte);
+}
+
+.filtro-opcao:focus-visible {
+  outline: 2px solid var(--acao);
+  outline-offset: 2px;
+}
+
+.filtro-opcao[aria-current="page"] {
+  color: var(--acao-sobre-fundo);
+  background: var(--acao-fundo);
+  border-color: var(--acao-fundo);
+}
+
+/* Seções "Fixadas" e "Outras" */
+.secao-quadro {
+  margin: 1.5rem 0 0.625rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+
+.barra-quadro + .secao-quadro {
+  margin-top: 0.25rem;
+}
+
+/* Alfinete do cartão: acima do link que cobre o cartão, no canto do topo */
+.cartao-topo time {
+  margin-left: auto;
+}
+
+.form-fixar {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin: -0.375rem -0.5rem -0.375rem 0;
+}
+
+.btn-fixar {
+  width: 1.875rem;
+  height: 1.875rem;
+  font-size: 0.875rem;
+}
+
+.fixada .btn-fixar {
+  color: var(--texto);
+}
+
+@media (hover: hover) {
+  .btn-fixar {
+    opacity: 0;
+  }
+
+  .cartao:hover .btn-fixar,
+  .cartao:focus-within .btn-fixar,
+  .fixada .btn-fixar {
+    opacity: 1;
+  }
+}
+
+/* Cartão de categoria: as notas mais recentes, uma por linha */
+.categoria-notas {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-sm);
+  line-height: 1.45;
+  color: var(--texto-suave);
+}
+
+.categoria-notas li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.categoria-notas + .categoria-contagem {
+  margin-top: 0.625rem;
+}
+
+/* Aviso com "Desfazer" */
+.notificacao {
+  align-items: center;
+}
+
+.notificacao .btn-close {
+  margin-top: 0;
+}
+
+.btn-desfazer {
+  flex: none;
+  margin: -0.25rem 0;
+  padding: 0.25rem 0.5rem;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--acao);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+.btn-desfazer:hover {
+  color: var(--acao);
+  background: var(--acao-fundo);
 }

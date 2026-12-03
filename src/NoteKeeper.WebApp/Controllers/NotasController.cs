@@ -40,9 +40,10 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     {
         Resultado resultado = await servicoNota.ArquivarAsync(id);
 
-        if (!resultado.Sucesso)
+        // Pelo JavaScript, o aviso com "Desfazer" já está na tela: responde sem corpo.
+        if (ViaScript || !resultado.Sucesso)
         {
-            return RedirecionarComErro(resultado);
+            return ResponderAcaoRapida(resultado, urlRetorno, id);
         }
 
         TempData["Sucesso"] = "Nota arquivada. Ela continua disponível em \"Arquivadas\".";
@@ -56,15 +57,31 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     {
         Resultado resultado = await servicoNota.DesarquivarAsync(id);
 
-        if (!resultado.Sucesso)
+        if (ViaScript || !resultado.Sucesso)
         {
-            return RedirecionarComErro(resultado);
+            return ResponderAcaoRapida(resultado, urlRetorno, id);
         }
 
         TempData["Sucesso"] = "Nota desarquivada. Ela voltou para a listagem de notas.";
 
         return RedirecionarPara(urlRetorno, id);
     }
+
+    /// <summary>
+    /// Fixa a nota no topo do mural (RF17), pelo alfinete do cartão.
+    /// </summary>
+    [HttpPost("fixar/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Fixar(Guid id, string? urlRetorno) =>
+        ResponderAcaoRapida(await servicoNota.FixarAsync(id), urlRetorno, id);
+
+    /// <summary>
+    /// Tira a nota do topo do mural (RF17).
+    /// </summary>
+    [HttpPost("desafixar/{id:guid}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Desafixar(Guid id, string? urlRetorno) =>
+        ResponderAcaoRapida(await servicoNota.DesafixarAsync(id), urlRetorno, id);
 
     /// <summary>
     /// Troca a cor do cartão (RF15) pelo menu de cores do próprio cartão.
@@ -132,8 +149,7 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
             return View(await ComCategoriasAsync(viewModel));
         }
 
-        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" cadastrada com sucesso.";
-
+        // Sem aviso: a nota nova no mural já confirma o cadastro.
         if (!string.IsNullOrEmpty(viewModel.UrlRetorno) && Url.IsLocalUrl(viewModel.UrlRetorno))
         {
             return LocalRedirect(viewModel.UrlRetorno);
@@ -200,9 +216,7 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
             return await ExibirEdicaoComErrosAsync(viewModel);
         }
 
-        TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" editada com sucesso.";
-
-        // O modal recarrega o mural, que mostra o aviso e a nota já atualizada.
+        // Sem aviso: a nota atualizada no mural já confirma. Pelo modal, o mural é atualizado no lugar.
         if (ViaScript)
         {
             return NoContent();
@@ -235,6 +249,12 @@ public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCa
     public async Task<IActionResult> ConfirmarExclusao(Guid id)
     {
         Resultado resultado = await servicoNota.ExcluirAsync(id);
+
+        // Pelo JavaScript (excluir com "Desfazer"), responde sem corpo.
+        if (ViaScript)
+        {
+            return resultado.Sucesso ? NoContent() : NotFound();
+        }
 
         if (!resultado.Sucesso)
         {

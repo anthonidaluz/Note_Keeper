@@ -81,6 +81,9 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<bool>("Fixada")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Prioridade")
                         .HasColumnType("int");
 
