@@ -9,7 +9,9 @@ public record NotaDto(
     Prioridade Prioridade,
     bool Arquivada,
     DateTime DataCriacao,
-    DateTime? DataAtualizacao)
+    DateTime? DataAtualizacao,
+    Cor Cor,
+    IReadOnlyList<ItemChecklistDto> Itens)
 {
     public static NotaDto De(Nota nota) => new(
         nota.Id,
@@ -18,5 +20,12 @@ public record NotaDto(
         nota.Prioridade,
         nota.Arquivada,
         nota.DataCriacao,
-        nota.DataAtualizacao);
+        nota.DataAtualizacao,
+        nota.Cor,
+        nota.Itens.OrderBy(i => i.Ordem).Select(ItemChecklistDto.De).ToList());
+}
+
+public record ItemChecklistDto(Guid Id, string Texto, bool Concluido)
+{
+    public static ItemChecklistDto De(ItemChecklist item) => new(item.Id, item.Texto, item.Concluido);
 }

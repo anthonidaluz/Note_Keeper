@@ -27,6 +27,36 @@ public class MapeadorNotaEmOrm : IEntityTypeConfiguration<Nota>
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(n => n.Cor)
+            .HasConversion<int>()
+            .IsRequired();
+
+        // Lista de tarefas (RF16): os itens só existem dentro da nota e saem junto com ela.
+        builder.OwnsMany(n => n.Itens, item =>
+        {
+            item.ToTable("ItensChecklist");
+
+            item.WithOwner().HasForeignKey("NotaId");
+
+            item.HasKey(i => i.Id);
+
+            item.Property(i => i.Id)
+                .ValueGeneratedNever();
+
+            item.Property(i => i.Texto)
+                .IsRequired()
+                .HasMaxLength(ItemChecklist.TamanhoMaximoTexto);
+
+            item.Property(i => i.Concluido)
+                .IsRequired();
+
+            item.Property(i => i.Ordem)
+                .IsRequired();
+        });
+
+        builder.Navigation(n => n.Itens)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.Property(n => n.Arquivada)
             .IsRequired();
 

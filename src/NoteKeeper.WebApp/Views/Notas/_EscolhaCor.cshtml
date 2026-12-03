@@ -1,0 +1,26 @@
+@model Cor
+
+@*
+    Escolha da cor do cartão no formulário (RF15): uma amostra por cor, com o nome no título e para
+    leitores de tela. Com JavaScript, a folha do formulário já assume a cor escolhida.
+*@
+@{
+    string prefixo = ViewData["PrefixoId"] as string ?? "cor";
+}
+
+<div class="escolha-cor" role="radiogroup" aria-label="Cor">
+    @foreach (Cor cor in CorExtensions.Opcoes())
+    {
+        string idCampo = $"{prefixo}-cor-{cor}";
+
+        <input type="radio" class="btn-check" id="@idCampo" name="@nameof(FormularioNotaViewModel.Cor)"
+               value="@cor" checked="@(Model == cor)" data-classe="@cor.Classe()" />
+        <label class="amostra-cor @cor.Classe()" for="@idCampo" title="@cor.Nome()">
+            @if (cor == Cor.Padrao)
+            {
+                <i class="bi bi-droplet-half" aria-hidden="true"></i>
+            }
+            <span class="visually-hidden">@cor.Nome()</span>
+        </label>
+    }
+</div>

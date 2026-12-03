@@ -1,0 +1,40 @@
+@model IEnumerable<ItemFormularioViewModel>
+
+@*
+    Editor da lista de tarefas (RF16), no formulário e na caixa de criação. A última linha está sempre
+    vazia ("Item da lista"): escrever nela cria o item, e outra linha vazia aparece embaixo.
+    Enter vai para o próximo item; Backspace num item vazio o remove. Sem JavaScript, dá para incluir
+    um item por vez; apagar o texto de um item o remove ao salvar.
+*@
+@{
+    List<ItemFormularioViewModel> itens = Model.Where(i => !string.IsNullOrWhiteSpace(i.Texto)).ToList();
+}
+
+<div class="editor-lista" data-editor-lista>
+    <ul class="editor-itens">
+        @for (int i = 0; i < itens.Count; i++)
+        {
+            <li class="item-editor">
+                <input type="hidden" name="Itens[@i].Id" value="@itens[i].Id" />
+                <input type="checkbox" class="form-check-input item-check" name="Itens[@i].Concluido" value="true"
+                       checked="@itens[i].Concluido" aria-label="Concluído" />
+                <i class="bi bi-plus-lg item-mais" aria-hidden="true"></i>
+                <input type="text" class="item-campo" name="Itens[@i].Texto" value="@itens[i].Texto"
+                       maxlength="@ItemChecklist.TamanhoMaximoTexto" aria-label="Item da lista" autocomplete="off" />
+                <button type="button" class="btn btn-icone btn-remover-item" data-remover-item title="Remover item" aria-label="Remover item" hidden>
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </li>
+        }
+        <li class="item-editor item-novo">
+            <input type="hidden" name="Itens[@itens.Count].Id" value="" />
+            <input type="checkbox" class="form-check-input item-check" name="Itens[@itens.Count].Concluido" value="true" aria-label="Concluído" />
+            <i class="bi bi-plus-lg item-mais" aria-hidden="true"></i>
+            <input type="text" class="item-campo" name="Itens[@itens.Count].Texto" placeholder="Item da lista"
+                   maxlength="@ItemChecklist.TamanhoMaximoTexto" aria-label="Novo item da lista" autocomplete="off" />
+            <button type="button" class="btn btn-icone btn-remover-item" data-remover-item title="Remover item" aria-label="Remover item" hidden>
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </li>
+    </ul>
+</div>

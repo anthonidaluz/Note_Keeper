@@ -5,7 +5,7 @@ namespace NoteKeeper.WebApp.Models.Notas;
 
 /// <summary>
 /// Validação no cliente; a regra definitiva fica em <c>Nota.Validar()</c> (RN01, RN02).
-/// Título e descrição são opcionais, mas a nota precisa de pelo menos um dos dois.
+/// Título, descrição e lista são opcionais, mas a nota precisa de pelo menos um deles.
 /// </summary>
 public class FormularioNotaViewModel : IValidatableObject
 {
@@ -23,6 +23,14 @@ public class FormularioNotaViewModel : IValidatableObject
     [Required(ErrorMessage = "A prioridade é obrigatória.")]
     public Prioridade? Prioridade { get; set; } = Dominio.ModuloNota.Prioridade.Media;
 
+    [Display(Name = "Cor")]
+    public Cor Cor { get; set; } = Cor.Padrao;
+
+    /// <summary>
+    /// Lista de tarefas (RF16), na ordem em que aparece no formulário.
+    /// </summary>
+    public List<ItemFormularioViewModel> Itens { get; set; } = [];
+
     /// <summary>
     /// Página para onde voltar depois de salvar (ex.: a lista, com os filtros). Só URLs locais são aceitas.
     /// </summary>
@@ -30,7 +38,9 @@ public class FormularioNotaViewModel : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (string.IsNullOrWhiteSpace(Titulo) && string.IsNullOrWhiteSpace(Descricao))
+        if (string.IsNullOrWhiteSpace(Titulo)
+            && string.IsNullOrWhiteSpace(Descricao)
+            && Itens.TrueForAll(i => string.IsNullOrWhiteSpace(i.Texto)))
         {
             yield return new ValidationResult(Nota.MensagemTituloOuDescricao, [nameof(Titulo)]);
         }

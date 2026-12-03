@@ -29,9 +29,19 @@
 </div>
 
 <fieldset class="mb-4">
+    <legend class="rotulo">Lista de tarefas <span class="rotulo-dica">(opcional)</span></legend>
+    <partial name="_EditorLista" model="Model.Itens" />
+</fieldset>
+
+<fieldset class="mb-4">
     <legend class="rotulo">Prioridade</legend>
     <partial name="_EscolhaPrioridade" model="Model.Prioridade" />
     <span asp-validation-for="Prioridade" class="text-danger"></span>
+</fieldset>
+
+<fieldset class="mb-4">
+    <legend class="rotulo">Cor do cartão</legend>
+    <partial name="_EscolhaCor" model="Model.Cor" />
 </fieldset>
 
 <div class="acoes-formulario">

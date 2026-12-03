@@ -30,6 +30,9 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                     b.Property<bool>("Arquivada")
                         .HasColumnType("bit");
 
+                    b.Property<int>("Cor")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("DataAtualizacao")
                         .HasColumnType("datetime2");
 
@@ -51,6 +54,40 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Notas", (string)null);
+                });
+
+            modelBuilder.Entity("NoteKeeper.Dominio.ModuloNota.Nota", b =>
+                {
+                    b.OwnsMany("NoteKeeper.Dominio.ModuloNota.ItemChecklist", "Itens", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<bool>("Concluido")
+                                .HasColumnType("bit");
+
+                            b1.Property<Guid>("NotaId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<int>("Ordem")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("Texto")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("nvarchar(200)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("NotaId");
+
+                            b1.ToTable("ItensChecklist", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("NotaId");
+                        });
+
+                    b.Navigation("Itens");
                 });
 #pragma warning restore 612, 618
         }

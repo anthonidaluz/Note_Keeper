@@ -60,7 +60,7 @@ Quando não houver notas ativas, a página de notas SHALL exibir somente a caixa
 - **THEN** apenas a caixa "Criar uma nota…" aparece, no centro da área de conteúdo
 
 ### Requirement: Notas exibidas em mural de cartões
-As notas SHALL aparecer em cartões organizados em colunas que se ajustam à largura da tela, com cartões de alturas diferentes encaixados sem lacunas de linha. Cada cartão MUST mostrar prioridade, título (ou o início da descrição, quando não há título) início da descrição, data de criação e a ação de arquivar ou desarquivar.
+As notas SHALL aparecer em cartões organizados em colunas que se ajustam à largura da tela, com cartões de alturas diferentes encaixados sem lacunas de linha. Cada cartão MUST mostrar prioridade, título (ou o início da descrição, quando não há título), início da descrição, a lista de tarefas (quando houver), data de criação, o ícone de cor e a ação de arquivar ou desarquivar.
 
 #### Scenario: Cartões de tamanhos diferentes
 - **WHEN** o mural tem notas com descrições de tamanhos variados
@@ -68,10 +68,10 @@ As notas SHALL aparecer em cartões organizados em colunas que se ajustam à lar
 
 #### Scenario: Conteúdo do cartão
 - **WHEN** o usuário vê um cartão
-- **THEN** ele mostra prioridade, título, início da descrição, data e o botão de arquivar ou desarquivar
+- **THEN** ele mostra prioridade, título, início da descrição, os itens da lista, data, o ícone de paleta e o botão de arquivar ou desarquivar, na cor escolhida para a nota
 
 ### Requirement: Cartão abre a edição
-Clicar em qualquer parte de um cartão, fora do botão de arquivar, SHALL abrir direto a edição da nota. Ao salvar ou cancelar, a pessoa MUST voltar para a mesma lista, com a mesma ordenação.
+Clicar em qualquer parte de um cartão, fora dos botões (arquivar, paleta e caixas dos itens), SHALL abrir direto a edição da nota. Ao salvar ou cancelar, a pessoa MUST voltar para a mesma lista, com a mesma ordenação.
 
 #### Scenario: Clicar no cartão abre a edição
 - **WHEN** o usuário clica num cartão do mural
@@ -80,6 +80,35 @@ Clicar em qualquer parte de um cartão, fora do botão de arquivar, SHALL abrir 
 #### Scenario: Ordem de leitura acessível
 - **WHEN** o usuário navega pelo mural com teclado ou leitor de tela
 - **THEN** os cartões são percorridos na ordem definida pela ordenação escolhida
+
+### Requirement: Cor escolhida pelo cartão
+Cada cartão SHALL ter um ícone de paleta, ao lado do botão de arquivar, que abre as amostras de cor ali mesmo. Escolher uma amostra MUST pintar o cartão na hora, sem recarregar a página, e a cor atual MUST aparecer marcada. O formulário de nota SHALL ter a mesma escolha de cor e já mostrar a folha na cor escolhida. Sobre qualquer cor, o texto MUST manter contraste AA.
+
+#### Scenario: Trocar a cor pelo cartão
+- **WHEN** o usuário clica no ícone de paleta de um cartão e escolhe "Verde"
+- **THEN** o cartão fica verde na hora, a paleta fecha e a cor continua depois de recarregar a página
+
+#### Scenario: Fechar a paleta
+- **WHEN** a paleta está aberta e o usuário clica fora dela ou aperta Esc
+- **THEN** a paleta fecha sem mudar a cor
+
+### Requirement: Editor da lista de tarefas
+A caixa "Criar uma nota…" SHALL ter o botão "Nova lista", que abre a caixa já com a lista de tarefas; o formulário de nota SHALL ter o mesmo editor. A última linha MUST ficar sempre vazia ("Item da lista"): escrever nela cria o item e abre outra linha. Enter MUST ir para o próximo item e Backspace num item vazio MUST removê-lo.
+
+#### Scenario: Criar uma lista pela caixa
+- **WHEN** o usuário clica em "Nova lista", digita "Pão", Enter, "Leite" e salva
+- **THEN** o mural mostra um cartão com as caixas "Pão" e "Leite" desmarcadas
+
+### Requirement: Itens marcáveis no cartão
+No cartão, os itens da lista SHALL aparecer com caixas de seleção, os pendentes primeiro e os concluídos riscados no fim. Marcar a caixa MUST salvar na hora, sem recarregar a página nem abrir a edição. Clicar no texto do item abre a edição, como o resto do cartão.
+
+#### Scenario: Marcar no cartão
+- **WHEN** o usuário marca a caixa de "Pão" no cartão
+- **THEN** o item fica riscado na hora, sem recarregar a página nem abrir a edição
+
+#### Scenario: Lista sem título
+- **WHEN** a nota tem só a lista, sem título nem descrição
+- **THEN** o cartão mostra só os itens, e o leitor de tela anuncia o link do cartão pelo primeiro item
 
 ### Requirement: Indicador de prioridade discreto
 A prioridade SHALL ser exibida como um ponto colorido acompanhado do rótulo em texto: alta em vermelho, média em azul e baixa em verde. Na escolha (caixa de criação e formulário de edição) MUST haver uma bolinha da cor de cada prioridade com o nome visível. A informação MUST NOT depender só da cor.

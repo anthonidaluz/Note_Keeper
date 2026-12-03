@@ -1,0 +1,29 @@
+@model NotaDto
+
+@*
+    Ícone de paleta do cartão (RF15): abre as cores ali mesmo. Usa <details>, então abre sem JavaScript;
+    com JavaScript, a cor muda no lugar, sem recarregar a página.
+*@
+@{
+    string urlRetorno = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<details class="menu-cor" data-menu-cor>
+    <summary class="btn btn-icone" title="Cor do cartão" aria-label="Cor do cartão @Model.TituloExibicao()">
+        <i class="bi bi-palette"></i>
+    </summary>
+
+    <form asp-action="DefinirCor" asp-route-id="@Model.Id" method="post" class="paleta" data-acao-rapida="cor">
+        <input type="hidden" name="urlRetorno" value="@urlRetorno" />
+        @foreach (Cor cor in CorExtensions.Opcoes())
+        {
+            <button type="submit" name="cor" value="@cor" class="amostra-cor @cor.Classe()" data-classe="@cor.Classe()"
+                    title="@cor.Nome()" aria-label="Cor @cor.Nome().ToLower()" aria-pressed="@(Model.Cor == cor ? "true" : "false")">
+                @if (cor == Cor.Padrao)
+                {
+                    <i class="bi bi-droplet-half" aria-hidden="true"></i>
+                }
+            </button>
+        }
+    </form>
+</details>
