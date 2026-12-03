@@ -1,0 +1,19 @@
+@model FormularioCategoriaViewModel
+
+@{
+    ViewData["Title"] = "Editar categoria";
+}
+
+<div class="pagina">
+    <a class="voltar" asp-action="Index"><i class="bi bi-arrow-left"></i> Categorias</a>
+
+    <h1 class="mb-4">Editar categoria</h1>
+
+    <form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="folha folha-corpo @Model.Cor.Classe()" data-cor-alvo>
+        <partial name="_FormularioCategoria" model="Model" />
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

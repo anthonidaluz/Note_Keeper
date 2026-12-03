@@ -94,9 +94,10 @@
     // Caixa "Criar uma nota…": fechada mostra só o título; abre ao clicar ou focar.
     document.querySelectorAll('[data-captura]').forEach(caixa => {
         const titulo = caixa.querySelector('.captura-titulo');
+        // Na caixa de categorias só há o nome: descrição e lista são opcionais aqui.
         const descricao = caixa.querySelector('.captura-descricao');
         const itensVazios = () => [...caixa.querySelectorAll(".item-campo")].every(campo => !campo.value.trim());
-        const vazia = () => !titulo.value.trim() && !descricao.value.trim() && itensVazios();
+        const vazia = () => !titulo.value.trim() && !descricao?.value.trim() && itensVazios();
 
         const abrir = () => caixa.classList.remove('recolhida');
         const fechar = () => {
@@ -137,9 +138,12 @@
             titulo.blur();
         });
 
-        // Sair da caixa pelo teclado também a fecha, se nada foi escrito.
+        // Sair da caixa pelo teclado também a fecha, se nada foi escrito. Clicar num rótulo da caixa (como
+        // a prioridade) manda o foco para o <main>, que contém a caixa: isso não conta como sair dela.
         caixa.addEventListener('focusout', evento => {
-            if (!caixa.contains(evento.relatedTarget) && evento.relatedTarget && vazia()) {
+            const destino = evento.relatedTarget;
+
+            if (destino && !caixa.contains(destino) && !destino.contains(caixa) && vazia()) {
                 caixa.classList.add('recolhida');
             }
         });

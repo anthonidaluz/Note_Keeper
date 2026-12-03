@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using NoteKeeper.Aplicacao.Compartilhado;
+using NoteKeeper.Aplicacao.ModuloCategoria;
 using NoteKeeper.Aplicacao.ModuloNota;
 using NoteKeeper.Dominio.ModuloNota;
 using NoteKeeper.WebApp.Extensions;
@@ -8,7 +9,7 @@ using NoteKeeper.WebApp.Models.Notas;
 namespace NoteKeeper.WebApp.Controllers;
 
 [Route("notas")]
-public class NotasController(ServicoNota servicoNota) : Controller
+public class NotasController(ServicoNota servicoNota, ServicoCategoria servicoCategoria) : Controller
 {
     private const string ModalEdicao = "_ModalEdicao";
 
@@ -103,9 +104,14 @@ public class NotasController(ServicoNota servicoNota) : Controller
     }
 
     [HttpGet("cadastrar")]
-    public IActionResult Cadastrar()
+    public async Task<IActionResult> Cadastrar(Guid? categoria)
     {
-        return View(new FormularioNotaViewModel());
+        FormularioNotaViewModel viewModel = new()
+        {
+            CategoriaIds = categoria is Guid id ? [id] : []
+        };
+
+        return View(await ComCategoriasAsync(viewModel));
     }
 
     [HttpPost("cadastrar")]
@@ -114,7 +120,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
     {
         if (!ModelState.IsValid)
         {
-            return View(viewModel);
+            return View(await ComCategoriasAsync(viewModel));
         }
 
         Resultado<Guid> resultado = await servicoNota.CadastrarAsync(ParaDados(viewModel));
@@ -123,7 +129,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
         {
             AdicionarErros(resultado);
 
-            return View(viewModel);
+            return View(await ComCategoriasAsync(viewModel));
         }
 
         TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" cadastrada com sucesso.";
@@ -160,8 +166,11 @@ public class NotasController(ServicoNota servicoNota) : Controller
             Itens = nota.Itens
                 .Select(i => new ItemFormularioViewModel { Id = i.Id, Texto = i.Texto, Concluido = i.Concluido })
                 .ToList(),
+            CategoriaIds = nota.Categorias.Select(c => c.Id).ToList(),
             UrlRetorno = Url.IsLocalUrl(urlRetorno) ? urlRetorno : null
         };
+
+        await ComCategoriasAsync(viewModel);
 
         return ViaScript ? PartialView(ModalEdicao, viewModel) : View(viewModel);
     }
@@ -174,7 +183,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
 
         if (!ModelState.IsValid)
         {
-            return ExibirEdicaoComErros(viewModel);
+            return await ExibirEdicaoComErrosAsync(viewModel);
         }
 
         Resultado resultado = await servicoNota.EditarAsync(id, ParaDados(viewModel));
@@ -188,7 +197,7 @@ public class NotasController(ServicoNota servicoNota) : Controller
 
             AdicionarErros(resultado);
 
-            return ExibirEdicaoComErros(viewModel);
+            return await ExibirEdicaoComErrosAsync(viewModel);
         }
 
         TempData["Sucesso"] = $"Nota \"{ExibicaoExtensions.TituloNota(viewModel.Titulo, viewModel.Descricao, PrimeiroItem(viewModel))}\" editada com sucesso.";
@@ -237,11 +246,33 @@ public class NotasController(ServicoNota servicoNota) : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Notas do filtro e as categorias (para a caixa de criação e o nome da categoria filtrada). Uma
+    /// categoria que não existe mais é ignorada, e a página mostra todas as notas.
+    /// </summary>
     private async Task<ListagemNotasViewModel> CarregarListagemAsync(ListagemNotasViewModel viewModel)
     {
+        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
+        viewModel.CategoriaSelecionada = viewModel.CategoriasDisponiveis.FirstOrDefault(c => c.Id == viewModel.Categoria);
+
+        if (viewModel.CategoriaSelecionada is null)
+        {
+            viewModel.Categoria = null;
+        }
+
         Resultado<List<NotaDto>> resultado = await servicoNota.SelecionarAsync(viewModel.ParaFiltro());
 
         viewModel.Notas = resultado.Valor ?? [];
+
+        return viewModel;
+    }
+
+    /// <summary>
+    /// Todas as categorias, para a escolha no formulário de nota.
+    /// </summary>
+    private async Task<FormularioNotaViewModel> ComCategoriasAsync(FormularioNotaViewModel viewModel)
+    {
+        viewModel.CategoriasDisponiveis = (await servicoCategoria.SelecionarTodosAsync()).Valor ?? [];
 
         return viewModel;
     }
@@ -279,8 +310,10 @@ public class NotasController(ServicoNota servicoNota) : Controller
     /// Formulário de edição de volta com as mensagens: no modal, só o trecho, com status 422, para o
     /// JavaScript trocar o conteúdo sem fechar; sem JavaScript, a página inteira.
     /// </summary>
-    private IActionResult ExibirEdicaoComErros(FormularioNotaViewModel viewModel)
+    private async Task<IActionResult> ExibirEdicaoComErrosAsync(FormularioNotaViewModel viewModel)
     {
+        await ComCategoriasAsync(viewModel);
+
         if (!ViaScript)
         {
             return View(viewModel);
@@ -299,7 +332,8 @@ public class NotasController(ServicoNota servicoNota) : Controller
         viewModel.Descricao,
         viewModel.Prioridade!.Value,
         viewModel.Cor,
-        viewModel.Itens.Select(i => new DadosItemChecklist(i.Id, i.Texto, i.Concluido)).ToList());
+        viewModel.Itens.Select(i => new DadosItemChecklist(i.Id, i.Texto, i.Concluido)).ToList(),
+        viewModel.CategoriaIds);
 
     private void AdicionarErros(Resultado resultado)
     {

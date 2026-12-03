@@ -2,23 +2,22 @@
 
 > Documento vivo. Registra a visão do produto, o escopo do MVP e os requisitos funcionais.
 > Decisões técnicas ficam em [tdd.md](tdd.md).
-> Última atualização: 02/12/2026: entrega final. A aplicação passa a se chamar RechKeeper, com interface no estilo Google Keep, tema escuro e header numa linha só. As **categorias foram removidas** do produto; a nota pode ter só descrição e a prioridade usa vermelho, azul e verde.
+> Última atualização: 03/12/2026: as **categorias voltam**, com nome e cor, numa tela própria no estilo da tela de Notas; a nota pode ter várias, e o mural de notas pode ser filtrado por categoria. A edição da nota abre num modal no próprio mural.
 
 ---
 
 ## 1. Visão
 
-O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organizar anotações. Cada nota tem **título** e/ou **descrição** e uma **prioridade**, e pode ser arquivada. As categorias existiram até a entrega final e foram removidas.
+O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organizar anotações. Cada nota tem **título** e/ou **descrição** e uma **prioridade**, pode ser arquivada e pode ter **categorias** (nome e cor), que agrupam notas relacionadas.
 
 ### Objetivos
 
 - Registrar notas de forma rápida e simples.
-- Encontrar notas com facilidade: ordenação por prioridade ou por data e arquivamento do que não está em uso.
+- Encontrar notas com facilidade: categorias, ordenação por prioridade ou por data e arquivamento do que não está em uso.
 
 ### Fora do escopo (MVP)
 
 - Autenticação e multiusuário (uso único; pode entrar numa versão futura).
-- Categorias (removidas na entrega final).
 - Soft delete / lixeira.
 - Anexos, compartilhamento, lembretes.
 
@@ -39,6 +38,15 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 | Arquivada | Padrão: não arquivada |
 | Data de criação | Definida na criação, imutável |
 | Data de atualização | Atualizada a cada edição |
+| Categorias | De nenhuma a várias, sem repetir |
+
+### Categoria
+
+| Campo | Regras |
+|---|---|
+| Nome | Obrigatório, de 2 a 50 caracteres, único (sem diferenciar maiúsculas/minúsculas) |
+| Cor | Padrão do tema ou uma de 11 cores escuras (a mesma paleta das notas) |
+| Data de criação | Definida na criação |
 
 ---
 
@@ -48,13 +56,15 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 |---|---|
 | RN01 | A nota deve ter título, descrição ou pelo menos um item na lista; nota vazia é recusada com "Informe um título, uma descrição ou um item da lista.". Sem título, a nota é exibida pelo início da descrição (ou, só com lista, pelo primeiro item). |
 | RN02 | Título da nota: até 100 caracteres. Descrição: até 1000. |
-| RN03–RN05 | *Removidas na entrega final* (regras de categoria). |
+| RN03 | Nome da categoria: de 2 a 50 caracteres, sem espaços nas pontas. |
+| RN04 | Não podem existir duas categorias com o mesmo nome (comparação sem diferenciar maiúsculas/minúsculas e ignorando espaços nas pontas). |
+| RN05 | Uma nota pode ter de 0 a N categorias, sem repetir a mesma categoria. |
 | RN06 | A exclusão de nota é física, depois de confirmação na tela. |
-| RN07 | *Removida na entrega final* (exclusão de categoria). |
+| RN07 | A exclusão de categoria desvincula as notas associadas (as notas continuam). A confirmação informa quantas notas ativas perdem a categoria. |
 | RN08 | Notas arquivadas não aparecem na listagem padrão, só na visão "Arquivadas", que tem a mesma ordenação. Podem ser desarquivadas. |
 | RN09 | A data de criação é definida automaticamente; a data de atualização é atualizada a cada edição, mudança de arquivamento, troca de cor ou marcação de item. |
 | RN10 | Itens da lista mantêm a ordem informada; itens sem texto são ignorados. Excluir a nota exclui os itens. |
-| RN10 | *Removida na entrega final* (criação de categorias). |
+| RN11 | Categorias são criadas só na tela de Categorias. A nota apenas escolhe categorias que já existem. |
 
 ---
 
@@ -62,18 +72,25 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 
 ### 4.1 Categorias
 
-*Removidas na entrega final* (RF01–RF04: cadastrar, editar, excluir e listar categorias).
+Removidas na entrega final e recriadas em 03/12/2026, agora com cor.
+
+| ID | Funcionalidade | Critérios de aceite |
+|---|---|---|
+| RF01 | Cadastrar categoria | Pela caixa "Criar uma categoria…" (nome e cor) no topo da tela de Categorias. Valida RN03 e RN04. |
+| RF02 | Editar categoria | Clicar no cartão abre a categoria num modal (nome e cor), como na nota; a unicidade ignora a própria categoria. A cor também muda pelo ícone de paleta do cartão. |
+| RF03 | Excluir categoria | Pelo ícone de lixeira do cartão ou do modal, com confirmação que mostra quantas notas perdem a categoria (RN07). |
+| RF04 | Listar categorias | Mural de cartões na cor de cada categoria, em ordem alfabética, com a quantidade de notas ativas; a quantidade leva às notas da categoria. |
 
 ### 4.2 Notas
 
 | ID | Funcionalidade | Critérios de aceite |
 |---|---|---|
-| RF05 | Cadastrar nota | Título, descrição e prioridade, pela caixa "Criar uma nota…" ou pelo formulário. |
+| RF05 | Cadastrar nota | Título, descrição, prioridade e categorias, pela caixa "Criar uma nota…" ou pelo formulário. Com o mural filtrado por uma categoria, a caixa já vem com ela marcada. |
 | RF06 | Editar nota | Permite alterar todos os campos. Clicar no cartão abre a nota num modal por cima do mural, sem trocar de página; ao salvar, o mural recarrega no mesmo lugar, e fechar com alterações pede confirmação. O modal também oferece "Excluir". Sem JavaScript, abre a página de edição, que volta para a lista de onde veio. |
 | RF07 | Excluir nota | Exclusão física depois de confirmação. |
 | RF08 | Visualizar nota | Mostra todos os campos e as datas. |
-| RF09 | Listar notas | Só notas não arquivadas, num mural de cartões; prioridade indicada pela cor e pelo nome. Sem título, o cartão mostra o início da descrição. |
-| RF10 | Filtrar por categoria | *Removido na entrega final.* |
+| RF09 | Listar notas | Só notas não arquivadas, num mural de cartões; prioridade indicada pela cor e pelo nome, e as categorias como etiquetas. Sem título, o cartão mostra o início da descrição. |
+| RF10 | Filtrar por categoria | Clicar numa etiqueta do cartão, ou na quantidade de notas no cartão da categoria, mostra só as notas dela (`?categoria=`). Acima do mural aparecem o nome da categoria e um X para voltar a todas. Vale também em "Arquivadas". |
 | RF11 | Buscar por texto | **Retirada da interface** (02/12/2026, a pedido): o header não tem mais campo de busca. O filtro do domínio ainda aceita `?busca=` no título, na descrição e nos itens da lista. |
 | RF12 | Ordenar | Por prioridade (padrão: Alta → Baixa, desempate pela data de criação mais recente), pelas mais recentes ou pelas mais antigas. |
 | RF13 | Arquivar / desarquivar | Ação na listagem e nos detalhes; visão separada "Arquivadas" com ordenação (RF12). |
@@ -87,8 +104,10 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 
 | Tela | Funcionalidades |
 |---|---|
-| Lista de notas (ordenação) | RF09, RF12, RF13, RF15, RF16 |
-| Notas arquivadas | RF13 (+ RF12) |
+| Lista de notas (ordenação, filtro por categoria) | RF09, RF10, RF12, RF13, RF15, RF16 |
+| Notas arquivadas | RF13 (+ RF10, RF12) |
+| Categorias | RF01, RF02, RF03, RF04 |
+| Confirmar exclusão de categoria | RF03 |
 | Cadastrar / Editar nota | RF05, RF06, RF15, RF16 |
 | Detalhes da nota | RF08, RF13, RF16 |
 | Confirmar exclusão de nota | RF07 |
@@ -96,7 +115,7 @@ O **RechKeeper** (antes NoteKeeper) é uma aplicação web para criar e organiza
 
 Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → verde. Aparecem como bolinhas ao lado do nome da prioridade, na escolha e no cartão; a cor nunca é a única informação.
 
-**Interface:** Google Keep melhorado, minimalista e moderno, em tema escuro: fundo cinza escuro, cartões num cinza um pouco mais claro com borda sutil, texto claro, uma única família tipográfica (Instrument Sans) e o roxo como única cor de ação, sem gradientes, brilhos ou animações decorativas. Não há barra lateral nem campo de busca: o header, numa linha só e centralizada, traz a marca e as seções Notas e Arquivadas em botões de cantos quase retos. A página inicial é a lista de notas: uma caixa "Criar uma nota…" no topo, centralizada, que se abre ao clicar (título, descrição e prioridade); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem num mural de cartões em alvenaria (alturas variáveis, sem lacunas), com a quantidade e a ordenação num controle compacto acima.
+**Interface:** Google Keep melhorado, minimalista e moderno, em tema escuro: fundo cinza escuro, cartões num cinza um pouco mais claro com borda sutil, texto claro, uma única família tipográfica (Instrument Sans) e o roxo como única cor de ação, sem gradientes, brilhos ou animações decorativas. Não há barra lateral nem campo de busca: o header, numa linha só e centralizada, traz a marca e as seções Notas, Categorias e Arquivadas em botões de cantos quase retos. A página inicial é a lista de notas: uma caixa "Criar uma nota…" no topo, centralizada, que se abre ao clicar (título, descrição e prioridade); sem notas, a página mostra só essa caixa no centro da tela. As notas aparecem num mural de cartões em alvenaria (alturas variáveis, sem lacunas), com a quantidade e a ordenação num controle compacto acima.
 
 ---
 
@@ -112,11 +131,12 @@ Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → v
 | **5. Polimento** | Mensagens de feedback, páginas de erro, revisão de UX e testes | ✅ Concluída |
 | **Entrega final** | Novo nome (RechKeeper); interface estilo Google Keep em tema escuro, com header numa linha no lugar da barra lateral; nota só com descrição e cores novas de prioridade; **categorias removidas** (migration `RemoveCategorias`) | ✅ Concluída |
 | **Cor e lista de tarefas** | Ícone de paleta no cartão (RF15) e listas com caixas de seleção (RF16); migration `AdicionaCorEListaDeTarefas` | ✅ Concluída |
+| **Edição em modal** | A nota abre num modal no próprio mural (RF06) | ✅ Concluída |
+| **Categorias** | Tela de Categorias no estilo da de Notas (RF01–RF04), categorias com cor, etiquetas nos cartões e filtro por categoria (RF10); migration `AdicionaCategoriasComCor` | ✅ Concluída |
 
 ### Ideias futuras (pós-MVP)
 
 - Autenticação e notas por usuário.
-- Marcadores (como os do Google Keep), se a organização por tema voltar a ser necessária.
 - Paginação da listagem.
 - Lixeira (soft delete) com restauração.
 
@@ -124,7 +144,7 @@ Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → v
 
 ## 7. Questões resolvidas
 
-- [x] Categorias: **removidas** na entrega final (02/12/2026). As notas ficam só com título, descrição, prioridade e arquivamento.
+- [x] Categorias: removidas na entrega final (02/12/2026) e **recriadas** em 03/12/2026, a pedido, com nome e cor, numa tela própria no estilo da de Notas; a nota pode ter várias.
 - [x] Quadro em colunas no estilo do Trello: **não**. A página de notas é o mural de cartões.
 - [x] Barra lateral: **não**. A navegação fica no header.
 - [x] Busca na visão de arquivadas: **sim**, enquanto havia busca. A visão "Arquivadas" tem a mesma ordenação da listagem principal.

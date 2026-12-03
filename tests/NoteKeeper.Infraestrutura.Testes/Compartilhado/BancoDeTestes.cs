@@ -52,6 +52,8 @@ public static class BancoDeTestes
     {
         await using NoteKeeperDbContext dbContext = CriarContexto();
 
+        // Os vínculos da junção NotaCategoria e os itens da lista saem em cascata.
         await dbContext.Notas.ExecuteDeleteAsync();
+        await dbContext.Categorias.ExecuteDeleteAsync();
     }
 }

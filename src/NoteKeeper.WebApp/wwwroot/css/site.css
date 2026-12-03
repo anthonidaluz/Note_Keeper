@@ -616,7 +616,8 @@ time {
 }
 
 /* Ações dos cartões ficam acima do link que cobre o cartão */
-.cartao-rodape > form {
+.cartao-rodape > form,
+.cartao-rodape > a {
   position: relative;
   z-index: 1;
   flex: none;
@@ -1681,4 +1682,189 @@ html:has(.modal-nota[open]) {
   .modal-acoes {
     padding-left: 1.125rem;
   }
+}
+
+/* ---------- Categorias (RF01–RF04, RF10) ----------
+   Etiquetas discretas: uma bolinha na cor da categoria e o nome, com os cantos quase retos do header.
+   A cor nunca é a única informação. */
+.etiquetas {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  padding: 0.1875rem 0.5rem;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--texto-suave);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+a.etiqueta:hover {
+  color: var(--texto);
+  border-color: var(--linha-forte);
+}
+
+a.etiqueta:focus-visible {
+  outline: 2px solid var(--acao);
+  outline-offset: 2px;
+}
+
+.etiqueta-cor {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--cor-nota, var(--superficie-forte));
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+}
+
+.folha .etiquetas {
+  margin-bottom: 1.5rem;
+}
+
+/* Escolha no formulário, na caixa de criação e no modal: etiquetas marcáveis */
+.escolha-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.etiqueta-opcao {
+  padding: 0.3125rem 0.625rem;
+  font-size: var(--t-sm);
+  cursor: pointer;
+  user-select: none;
+  background: transparent;
+  border-color: var(--linha-forte);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.etiqueta-opcao:hover {
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.btn-check:checked + .etiqueta-opcao {
+  color: var(--acao-sobre-fundo);
+  background: var(--acao-fundo);
+  border-color: var(--acao);
+}
+
+.btn-check:focus-visible + .etiqueta-opcao {
+  outline: 2px solid var(--acao);
+  outline-offset: 2px;
+}
+
+.com-cor .btn-check:not(:checked) + .etiqueta-opcao {
+  background: rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.escolha-categorias-vazia {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--texto-fraco);
+}
+
+.captura-categorias {
+  padding-top: 0;
+}
+
+.modal-categorias {
+  margin-top: 0.75rem;
+}
+
+/* Filtro por categoria acima do mural de notas: o nome e o X para voltar a todas */
+.filtro-categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: 0.75rem;
+  padding: 0.125rem 0.125rem 0.125rem 0.625rem;
+  font-weight: 500;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-controle);
+}
+
+.btn-limpar-filtro {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.75rem;
+  border-radius: 6px;
+}
+
+/* Cartão de categoria: o nome em destaque e a quantidade de notas, que leva às notas dela */
+.cartao-categoria {
+  min-height: 7.5rem;
+}
+
+.categoria-titulo {
+  font-size: var(--t-lg);
+}
+
+.categoria-contagem {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.375rem;
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+  text-decoration: none;
+}
+
+.categoria-contagem:hover {
+  color: var(--texto);
+  text-decoration: underline;
+}
+
+.categoria-contagem .bi {
+  font-size: 0.875rem;
+  color: var(--texto-fraco);
+}
+
+/* Modal da categoria: quantidade de notas e cores à vista */
+.modal-info {
+  margin: 0 0 1rem;
+  font-size: var(--t-sm);
+  color: var(--texto-suave);
+}
+
+.modal-info a {
+  margin-left: 0.25rem;
+  color: var(--texto);
+}
+
+.modal-cores {
+  margin-bottom: 0.5rem;
+}
+
+.modal-cores .rotulo {
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--texto-fraco);
+}
+
+.modal-acoes .btn-excluir-modal {
+  margin-left: -0.75rem;
 }

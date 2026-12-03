@@ -1,0 +1,29 @@
+@model EscolhaCategoriasViewModel
+
+@*
+    Categorias da nota (RN05): uma etiqueta por categoria que já existe, marcável (várias ao mesmo tempo).
+    A bolinha mostra a cor da categoria; o nome sempre acompanha. Categorias são criadas só na tela de
+    Categorias (RN10); sem nenhuma, o formulário mostra o caminho até lá.
+*@
+
+@if (Model.Disponiveis.Count == 0)
+{
+    <p class="escolha-categorias-vazia">
+        Nenhuma categoria ainda. <a asp-controller="Categorias" asp-action="Index">Criar categorias</a>
+    </p>
+}
+else
+{
+    <div class="escolha-categorias" role="group" aria-label="Categorias">
+        @foreach (CategoriaDto categoria in Model.Disponiveis)
+        {
+            string idCampo = $"{Model.PrefixoId}-categoria-{categoria.Id:N}";
+
+            <input type="checkbox" class="btn-check" id="@idCampo" name="@nameof(FormularioNotaViewModel.CategoriaIds)"
+                   value="@categoria.Id" checked="@Model.Selecionadas.Contains(categoria.Id)" />
+            <label class="etiqueta etiqueta-opcao" for="@idCampo">
+                <span class="etiqueta-cor @categoria.Cor.Classe()" aria-hidden="true"></span>@categoria.Titulo
+            </label>
+        }
+    </div>
+}

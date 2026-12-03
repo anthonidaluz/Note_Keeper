@@ -1,0 +1,33 @@
+@model CategoriaDto
+
+@*
+    Confirmação da exclusão (RF03): as notas continuam, só perdem a categoria (RN07). Mostra quantas.
+*@
+@{
+    ViewData["Title"] = "Excluir categoria";
+}
+
+<div class="pagina confirmacao">
+    <a class="voltar" asp-action="Index"><i class="bi bi-arrow-left"></i> Categorias</a>
+
+    <h1>Excluir esta categoria?</h1>
+
+    <p class="item-excluido">@Model.Titulo</p>
+
+    @if (Model.QuantidadeNotas > 0)
+    {
+        <p class="aviso-impacto">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            @(Model.QuantidadeNotas == 1 ? "1 nota perde" : $"{Model.QuantidadeNotas} notas perdem") esta categoria. As notas não são apagadas.
+        </p>
+    }
+    else
+    {
+        <p class="texto-suave">Nenhuma nota usa esta categoria.</p>
+    }
+
+    <form asp-action="Excluir" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-perigo">Excluir categoria</button>
+        <a class="btn btn-quieto" asp-action="Index">Cancelar</a>
+    </form>
+</div>

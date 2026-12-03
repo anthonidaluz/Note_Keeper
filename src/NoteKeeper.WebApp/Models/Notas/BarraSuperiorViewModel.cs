@@ -6,6 +6,7 @@ public enum SecaoAtual
     Nenhuma,
     Notas,
     Arquivadas,
+    Categorias,
     NotaAberta
 }
 
@@ -16,12 +17,13 @@ public static class Secoes
         ("Notas", "Arquivadas") => SecaoAtual.Arquivadas,
         ("Notas", "Index") => SecaoAtual.Notas,
         ("Notas", _) => SecaoAtual.NotaAberta,
+        ("Categorias", _) => SecaoAtual.Categorias,
         _ => SecaoAtual.Nenhuma
     };
 }
 
 /// <summary>
-/// Linha do header: a marca e as seções Notas e Arquivadas.
+/// Linha do header: a marca e as seções Notas, Arquivadas e Categorias.
 /// </summary>
 public sealed class BarraSuperiorViewModel
 {

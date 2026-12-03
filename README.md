@@ -3,11 +3,12 @@
 Aplicação web para criar e organizar anotações por **prioridade**, no estilo do Google Keep, feita em ASP.NET Core MVC com Clean Architecture.
 
 - Notas com título e/ou descrição e prioridade (Baixa, Média, Alta).
+- Categorias com nome e cor, numa tela própria; a nota pode ter várias, e o mural filtra por categoria.
 - Listas de tarefas com caixas de seleção, marcáveis direto no cartão.
 - Cor do cartão, escolhida pelo ícone de paleta.
 - Ordenação por prioridade ou data.
 - Arquivamento, com uma visão "Arquivadas" que tem a mesma ordenação.
-- Interface em tema escuro, com a caixa "Criar uma nota…" e um mural de cartões.
+- Interface em tema escuro, com a caixa "Criar uma nota…" e um mural de cartões; a edição abre num modal no próprio mural.
 
 Os requisitos estão em [docs/prd.md](docs/prd.md) e as decisões técnicas em [docs/tdd.md](docs/tdd.md).
 
@@ -42,7 +43,7 @@ dotnet test
 
 | Projeto | Tipo | Observação |
 |---|---|---|
-| `NoteKeeper.Dominio.Testes` | Unitário | Entidades, validações e `FiltroNotas` em memória |
+| `NoteKeeper.Dominio.Testes` | Unitário | Entidades (nota e categoria), validações e `FiltroNotas` em memória |
 | `NoteKeeper.Aplicacao.Testes` | Unitário | Serviços com repositórios simulados |
 | `NoteKeeper.Infraestrutura.Testes` | Integração | Repositórios contra SQL Server real |
 
@@ -58,7 +59,7 @@ Para usar outro servidor nos testes de integração, defina `NOTEKEEPER_TESTES_S
 
 ```
 src/
-├── NoteKeeper.Dominio/          # Entidades, enums, FiltroNotas, interfaces de repositório
+├── NoteKeeper.Dominio/          # Entidades (Nota, Categoria), enums, FiltroNotas, interfaces de repositório
 ├── NoteKeeper.Aplicacao/        # Serviços (casos de uso), DTOs, Resultado
 ├── NoteKeeper.Infraestrutura/   # EF Core: DbContext, mapeamentos, migrations, repositórios
 └── NoteKeeper.WebApp/           # Controllers, ViewModels, Views, DI

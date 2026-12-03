@@ -1,0 +1,18 @@
+@model IReadOnlyList<CategoriaDaNotaDto>
+
+@*
+    Categorias da nota, no cartão e nos detalhes: cada etiqueta leva às notas daquela categoria (RF10).
+    Ficam acima do link que cobre o cartão.
+*@
+
+<ul class="etiquetas" aria-label="Categorias">
+    @foreach (CategoriaDaNotaDto categoria in Model)
+    {
+        <li>
+            <a class="etiqueta" asp-controller="Notas" asp-action="Index" asp-route-categoria="@categoria.Id"
+               title="Ver as notas de @categoria.Titulo">
+                <span class="etiqueta-cor @categoria.Cor.Classe()" aria-hidden="true"></span>@categoria.Titulo
+            </a>
+        </li>
+    }
+</ul>

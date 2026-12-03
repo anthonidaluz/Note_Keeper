@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 02/12/2026: entrega final (RechKeeper): interface estilo Google Keep em tema escuro, header numa linha, categorias removidas (migration `RemoveCategorias`).
+> Última atualização: 03/12/2026: categorias recriadas, com cor (migration `AdicionaCategoriasComCor`), e edição da nota em modal.
 
 ---
 
@@ -39,6 +39,7 @@
 | `Arquivada` | `bool` | Padrão `false` (RN08) |
 | `DataCriacao` | `DateTime` | Definida na criação, imutável (RN09) |
 | `DataAtualizacao` | `DateTime?` | Atualizada a cada edição (RN09) |
+| `Categorias` | `List<Categoria>` | N:N pela junção `NotaCategoria`, sem repetir (RN05); `Atualizar` sem categorias mantém as atuais |
 
 `Validar()` recusa a nota sem título, sem descrição e sem itens com `MensagemTituloOuDescricao`, a cor fora do enum, mais de 50 itens e itens com mais de 200 caracteres.
 
@@ -77,16 +78,24 @@ O valor numérico permite ordenar diretamente (Alta → Baixa).
 public enum OrdenacaoNotas { Prioridade = 0, MaisRecentes = 1, MaisAntigas = 2 }
 ```
 
-`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `Busca` (título, descrição e itens da lista) e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
+`FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `CategoriaId` (RF10), `Busca` (título, descrição e itens da lista) e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
 
 - no repositório EF Core, é traduzido para SQL (`LIKE` parametrizado para a busca, `ORDER BY`);
 - nos testes, roda em memória sobre os repositórios simulados.
 
-Assim as regras de listagem (RF12, RF13) ficam num só lugar e são testadas nos dois cenários.
+Assim as regras de listagem (RF10, RF12, RF13) ficam num só lugar e são testadas nos dois cenários.
 
-### 2.2 Categorias (removidas)
+### 2.2 Categoria
 
-As categorias (entidade `Categoria`, junção `NotaCategoria`, CRUD e filtro) existiram até a entrega final e foram removidas. A migration `RemoveCategorias` apaga as tabelas `NotaCategoria` e `Categorias`.
+| Campo | Tipo | Regras |
+|---|---|---|
+| `Id` | `Guid` | Gerado na criação |
+| `Titulo` | `string` | De 2 a 50 caracteres, sem espaços nas pontas (RN03); único sem diferenciar maiúsculas/minúsculas (RN04, verificado no `ServicoCategoria`) |
+| `Cor` | `Cor` (enum) | A mesma paleta das notas; padrão `Padrao` |
+| `DataCriacao` | `DateTime` | Definida na criação |
+| `Notas` | `List<Nota>` | Navegação inversa da N:N; o vínculo é definido pela nota |
+
+As categorias existiram no MVP, saíram na entrega final (migration `RemoveCategorias`) e voltaram em 03/12/2026 com a cor (migration `AdicionaCategoriasComCor`). `IRepositorioCategoria` acrescenta `ExisteComTituloAsync`, `SelecionarPorIdsAsync` e `ContarNotasAtivasPorCategoriaAsync` (só notas não arquivadas). O `ServicoNota` recebe os ids escolhidos e busca as categorias pelo repositório; ids que não existem são ignorados.
 
 ---
 
@@ -123,12 +132,13 @@ WebApp ──► Aplicacao ──► Dominio
 
 ## 4. Persistência
 
-- `NoteKeeperDbContext` com `DbSet<Nota>`.
+- `NoteKeeperDbContext` com `DbSet<Nota>` e `DbSet<Categoria>`.
 - Configurações com `IEntityTypeConfiguration<T>`:
   - `Titulo` com `HasMaxLength` e `IsRequired` (texto vazio quando não há título).
   - `Prioridade` e `Cor` guardadas como `int`.
   - Itens da lista com `OwnsMany` na tabela `ItensChecklist` (chave `Id`, FK `NotaId` com exclusão em cascata), carregados junto com a nota.
-- Migrations: `AdicionaCategorias` e `AdicionaNotas` (MVP), `RemoveCategorias` (entrega final), que apaga as tabelas de categorias, e `AdicionaCorEListaDeTarefas`, que cria a coluna `Cor` e a tabela `ItensChecklist`.
+  - Categorias da nota pela junção `NotaCategoria` (chave composta `NotaId` + `CategoriaId`, as duas FKs em cascata): excluir uma nota ou uma categoria apaga só os vínculos (RN07). O repositório de notas sempre inclui as categorias (`Include` + `AsSplitQuery`).
+- Migrations: `AdicionaCategorias` e `AdicionaNotas` (MVP), `RemoveCategorias` (entrega final), que apaga as tabelas de categorias, `AdicionaCorEListaDeTarefas`, que cria a coluna `Cor` e a tabela `ItensChecklist`, e `AdicionaCategoriasComCor`, que recria `Categorias` (com `Cor`) e `NotaCategoria`.
 - Connection string em `appsettings.json` (LocalDB em desenvolvimento) e segredos via User Secrets, se necessário.
 - Migrations aplicadas por `dotnet ef database update` (ou automaticamente em Development).
 
@@ -146,8 +156,12 @@ WebApp ──► Aplicacao ──► Dominio
 
 | Tela | Rota |
 |---|---|
-| Lista de notas (ordenação) | `/notas` |
-| Notas arquivadas | `/notas/arquivadas` |
+| Lista de notas (ordenação, filtro) | `/notas?categoria={id}&ordenacao=…` |
+| Notas arquivadas | `/notas/arquivadas` (aceita os mesmos filtros) |
+| Categorias | `/categorias` (mural e caixa de criação) |
+| Cadastrar / Editar categoria | `/categorias/cadastrar`, `/categorias/editar/{id}` (modal, ou página sem JavaScript) |
+| Confirmar exclusão de categoria | `/categorias/excluir/{id}` |
+| Trocar a cor da categoria (POST) | `/categorias/cor/{id}` |
 | Cadastrar / Editar nota | `/notas/cadastrar`, `/notas/editar/{id}` |
 | Detalhes da nota | `/notas/detalhes/{id}` |
 | Confirmar exclusão de nota | `/notas/excluir/{id}` |
@@ -159,7 +173,7 @@ WebApp ──► Aplicacao ──► Dominio
 - Todas as ações que alteram dados são `POST` com token antiforgery (`[ValidateAntiForgeryToken]`).
 - Arquivar/desarquivar e cadastrar nota recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à página de origem com os filtros sem abrir brecha de *open redirect*.
 - `UseStatusCodePagesWithReExecute("/erro/{0}")` mostra a página amigável mantendo o código HTTP original. Em produção, `UseExceptionHandler("/erro")` trata exceções (em Development fica a página de exceção do ASP.NET).
-- Sem barra lateral nem busca: o header (`_Layout`) é uma linha só, centralizada (`BarraSuperiorViewComponent`): a marca e as seções Notas e Arquivadas em botões `.chip` de cantos quase retos, como a caixa de criação (`aria-current="page"` na atual; em telas estreitas, só ícones com `aria-label`).
+- Sem barra lateral nem busca: o header (`_Layout`) é uma linha só, centralizada (`BarraSuperiorViewComponent`): a marca e as seções Notas, Categorias e Arquivadas em botões `.chip` de cantos quase retos, como a caixa de criação (`aria-current="page"` na atual; em telas estreitas, só ícones com `aria-label`).
 - Acima do mural, só a quantidade e a ordenação (formulário próprio), e só quando há notas. O filtro ainda aceita `?busca=`, mas a interface não tem campo de busca.
 - Clicar no cartão abre a edição em modal (`_ModalEdicao`, num `<dialog>` criado pelo `site.js`). O link do título (`data-abrir-edicao`) aponta para `/notas/editar/{id}?urlRetorno=…` e cobre o cartão inteiro com `::after`; o botão de arquivar fica por cima. O script pede essa URL com `X-Requested-With: fetch`, e o controller devolve só o trecho do formulário (`404` se a nota não existe). O envio também é em segundo plano. Ao salvar, o controller responde `204` e o mural recarrega e mostra o aviso guardado em `TempData`. Com erro, devolve o trecho com status `422` e as mensagens, e o modal continua aberto. Fechar (Esc, clique fora, Cancelar) compara o formulário com o estado de quando abriu e pergunta antes de descartar. Se o carregamento ou o envio falhar, e sem JavaScript, vale a página de edição: salvar ou cancelar volta para a `urlRetorno`, aceita só se for local; sem ela, volta para `/notas`. Ctrl+clique abre a página de edição em outra aba. O modal tem o botão "Excluir", que leva à confirmação.
 - Cor e itens no cartão (`_MenuCor`, `_ListaCartao`): formulários `POST` comuns, que funcionam sem JavaScript (a paleta usa `<details>`). Com JavaScript, `site.js` envia em segundo plano com o cabeçalho `X-Requested-With: fetch`; o controller responde `204` e o cartão muda no lugar, sem recarregar nem perder a rolagem. Se o envio falhar, o formulário vai do jeito normal. As caixas dos itens e a paleta ficam acima do link que cobre o cartão; o texto do item abre a edição.
@@ -176,9 +190,9 @@ O visual usa tokens em `wwwroot/css/site.css`, em tema escuro: fundo `#1e1f22`, 
 
 ## 7. Testes
 
-- **Domínio:** validações (título ou descrição, tamanhos, prioridade); arquivamento; `FiltroNotas` em memória.
-- **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados.
-- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata). Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
+- **Domínio:** validações (título ou descrição, tamanhos, prioridade; nome e cor da categoria); arquivamento; categorias da nota sem repetir; `FiltroNotas` em memória, inclusive por categoria.
+- **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados; `ServicoCategoria` (nome único sem diferenciar maiúsculas, cor, contagem só de notas ativas) e categorias escolhidas na nota.
+- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata) e as categorias (nome único, contagem, filtro em SQL, troca de vínculos e exclusão da categoria mantendo as notas). Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
 
 ---
 
@@ -199,6 +213,9 @@ Pós-MVP:
 
 - OpenSpec para desenvolvimento orientado a especificações (branch `feature/openspec-setup`);
 - interface estilo Google Keep em tema escuro, com header numa linha no lugar da barra lateral, nota só com descrição, cores novas de prioridade e remoção das categorias (branch `feature/entrega-final`, change OpenSpec `entrega-final`), a entrega final do projeto, que também renomeia a aplicação para RechKeeper (os nomes técnicos, como a solução `NoteKeeper.slnx`, os namespaces e o banco `NoteKeeperDb`, continuam).
+
+- edição da nota em modal (branch `feature/edicao-em-modal`, change OpenSpec `edicao-em-modal`);
+- categorias de volta, com cor e tela no estilo da de Notas (branch `feature/categorias`, change OpenSpec `categorias`).
 
 Próximo: autenticação com ASP.NET Identity.
 

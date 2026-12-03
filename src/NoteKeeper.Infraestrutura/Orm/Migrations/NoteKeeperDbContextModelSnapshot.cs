@@ -22,6 +22,44 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("NotaCategoria", b =>
+                {
+                    b.Property<Guid>("NotaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoriaId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("NotaId", "CategoriaId");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.ToTable("NotaCategoria", (string)null);
+                });
+
+            modelBuilder.Entity("NoteKeeper.Dominio.ModuloCategoria.Categoria", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Cor")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Titulo");
+
+                    b.ToTable("Categorias", (string)null);
+                });
+
             modelBuilder.Entity("NoteKeeper.Dominio.ModuloNota.Nota", b =>
                 {
                     b.Property<Guid>("Id")
@@ -54,6 +92,21 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Notas", (string)null);
+                });
+
+            modelBuilder.Entity("NotaCategoria", b =>
+                {
+                    b.HasOne("NoteKeeper.Dominio.ModuloCategoria.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("NoteKeeper.Dominio.ModuloNota.Nota", null)
+                        .WithMany()
+                        .HasForeignKey("NotaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("NoteKeeper.Dominio.ModuloNota.Nota", b =>

@@ -4,7 +4,7 @@ using NoteKeeper.WebApp.Models.Notas;
 namespace NoteKeeper.WebApp.ViewComponents;
 
 /// <summary>
-/// Header numa linha só: a marca e as seções Notas e Arquivadas.
+/// Header numa linha só: a marca e as seções Notas, Categorias e Arquivadas.
 /// </summary>
 public class BarraSuperiorViewComponent : ViewComponent
 {

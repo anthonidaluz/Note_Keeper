@@ -1,0 +1,29 @@
+@model FormularioCategoriaViewModel
+
+@* Formulário das páginas de categoria (sem JavaScript ou com erro na caixa de criação). *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-baseline">
+        <label asp-for="Titulo" class="form-label">Nome</label>
+        <span class="contador" data-contador="Titulo" aria-hidden="true"></span>
+    </div>
+    <input asp-for="Titulo" class="form-control campo-titulo" autofocus autocomplete="off"
+           maxlength="@NoteKeeper.Dominio.ModuloCategoria.Categoria.TamanhoMaximoTitulo" />
+    <span asp-validation-for="Titulo" class="text-danger"></span>
+</div>
+
+<fieldset class="mb-4">
+    <legend class="rotulo">Cor do cartão</legend>
+    <partial name="_EscolhaCor" model="Model.Cor" />
+</fieldset>
+
+<div class="acoes-formulario">
+    <button type="submit" class="btn btn-primary">@(Model.Id is null ? "Criar categoria" : "Salvar alterações")</button>
+    <a class="btn btn-quieto" asp-action="Index">Cancelar</a>
+    @if (Model.Id is not null)
+    {
+        <a class="btn btn-perigo-texto ms-auto" asp-action="Excluir" asp-route-id="@Model.Id"><i class="bi bi-trash3"></i> Excluir</a>
+    }
+</div>
