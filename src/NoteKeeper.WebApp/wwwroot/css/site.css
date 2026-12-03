@@ -1498,7 +1498,8 @@ html {
   scrollbar-gutter: stable;
 }
 
-html:has(.modal-nota[open]) {
+html:has(.modal-nota[open]),
+html:has(.modal-imagem[open]) {
   overflow: hidden;
 }
 
@@ -2162,43 +2163,101 @@ body {
   border-radius: 2px;
 }
 
-/* Janela da imagem (Academia do Programador): a imagem inteira, no centro, sobre o fundo escurecido */
+/* Janela da imagem (Academia do Programador): a imagem sozinha no centro, sem moldura de janela, sobre
+   o fundo escurecido; a legenda discreta embaixo e o X no canto. Clicar fora da imagem fecha. */
 .modal-imagem {
-  max-width: min(56rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 2rem);
-  padding: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 1.5rem;
   color: var(--texto);
-  background: var(--superficie);
-  border: 1px solid var(--linha-forte);
-  border-radius: var(--raio-cartao);
-  box-shadow: var(--sombra);
+  background: transparent;
+  border: 0;
+  cursor: zoom-out;
+}
+
+.modal-imagem[open] {
+  display: grid;
+  place-items: center;
+  animation: modal-fundo-entra 0.16s ease-out;
 }
 
 .modal-imagem::backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(12, 12, 14, 0.86);
+  backdrop-filter: blur(4px);
+  animation: modal-fundo-entra 0.16s ease-out;
 }
 
-.modal-imagem-topo {
+.modal-imagem.saindo,
+.modal-imagem.saindo::backdrop {
+  opacity: 0;
+  transition: opacity 0.12s ease-in;
+}
+
+.imagem-figura {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
-  border-bottom: 1px solid var(--linha);
+  gap: 0.875rem;
+  max-width: 100%;
+  margin: 0;
+  cursor: default;
+  animation: modal-entra 0.18s ease-out;
 }
 
-.modal-imagem-topo h2 {
-  margin: 0;
+.imagem-figura img {
+  display: block;
+  max-width: min(48rem, 100%);
+  max-height: calc(100dvh - 8.5rem);
+  object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--raio-cartao);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.imagem-figura figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  text-align: center;
+}
+
+.imagem-legenda {
   font-size: var(--t-sm);
   font-weight: 600;
+  color: var(--texto);
 }
 
-.modal-imagem img {
-  display: block;
-  max-width: 100%;
-  max-height: calc(100vh - 6rem);
-  margin: 0 auto;
-  object-fit: contain;
+.imagem-dica {
+  font-size: var(--t-xs);
+  color: var(--texto-fraco);
+}
+
+.btn-fechar-imagem {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1rem;
+  color: var(--texto);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+}
+
+.btn-fechar-imagem:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-imagem[open],
+  .modal-imagem::backdrop,
+  .imagem-figura {
+    animation: none;
+  }
 }
 
 .modal-imagem-vazia {
@@ -2207,4 +2266,7 @@ body {
   font-size: var(--t-sm);
   color: var(--texto-suave);
   text-align: center;
+  background: var(--superficie);
+  border: 1px solid var(--linha-forte);
+  border-radius: var(--raio-cartao);
 }

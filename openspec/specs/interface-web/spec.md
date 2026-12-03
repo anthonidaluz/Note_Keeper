@@ -298,7 +298,7 @@ Todas as páginas SHALL terminar com um rodapé discreto, em texto pequeno e cen
 
 #### Scenario: Ver a imagem da Academia
 - **WHEN** o usuário clica em "Academia do Programador" no rodapé
-- **THEN** a imagem da Academia abre numa janela por cima da página, e Esc a fecha
+- **THEN** a imagem aparece sozinha no centro, sem moldura de janela, sobre o fundo escurecido, com a legenda "Academia do Programador" embaixo; clicar na imagem não fecha, e Esc, o X ou clicar fora fecham e devolvem o foco ao link
 
 ### Requirement: Logo com o símbolo do favicon
 O header SHALL mostrar como logo o mesmo símbolo do favicon (quadrado roxo de cantos arredondados com o "R" escuro) ao lado do nome "RechKeeper", numa palavra só, contínua e levemente inclinada. No celular, MUST aparecer só o símbolo. O logo leva às notas.

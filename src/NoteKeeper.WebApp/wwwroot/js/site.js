@@ -967,20 +967,48 @@
     // Avisos vindos do servidor somem depois de alguns segundos, ou ao clicar em fechar.
     document.querySelectorAll('.notificacao').forEach(aviso => prepararAviso(aviso, 5000));
 
-    // Imagem em janela (link "Academia do Programador" do rodapé): abre a imagem por cima da página, num
-    // <dialog>; fecha com Esc, com o X ou clicando fora. Ctrl/Cmd+clique abre a imagem em outra aba.
+    // Imagem em janela (link "Academia do Programador" do rodapé): a imagem sozinha no centro, com a legenda
+    // embaixo, num <dialog>. Abre quando a imagem já carregou (sem saltos); fecha com Esc, com o X ou clicando
+    // fora da imagem, com um esmaecer curto. Ctrl/Cmd+clique abre a imagem em outra aba.
     const janelaImagem = document.createElement('dialog');
     janelaImagem.className = 'modal-imagem';
     janelaImagem.setAttribute('aria-labelledby', 'modal-imagem-titulo');
     document.body.append(janelaImagem);
+    let origemImagem = null;
+
+    const fecharImagem = () => {
+        if (!janelaImagem.open || janelaImagem.classList.contains('saindo')) {
+            return;
+        }
+
+        const terminar = () => {
+            janelaImagem.classList.remove('saindo');
+            janelaImagem.close();
+        };
+
+        if (reduzirMovimento()) {
+            terminar();
+        } else {
+            janelaImagem.classList.add('saindo');
+            setTimeout(terminar, 120);
+        }
+    };
 
     janelaImagem.addEventListener('click', evento => {
-        if (evento.target === janelaImagem || evento.target.closest('[data-fechar-imagem]')) {
-            janelaImagem.close();
+        if (!evento.target.closest('.imagem-figura img, .modal-imagem-vazia') || evento.target.closest('[data-fechar-imagem]')) {
+            fecharImagem();
         }
     });
 
-    janelaImagem.addEventListener('close', () => janelaImagem.replaceChildren());
+    janelaImagem.addEventListener('cancel', evento => {
+        evento.preventDefault();
+        fecharImagem();
+    });
+
+    janelaImagem.addEventListener('close', () => {
+        janelaImagem.replaceChildren();
+        origemImagem?.focus();
+    });
 
     document.addEventListener('click', evento => {
         const link = evento.target.closest?.('a[data-abrir-imagem]');
@@ -990,26 +1018,41 @@
         }
 
         evento.preventDefault();
+        origemImagem = link;
         const titulo = link.dataset.tituloImagem || link.textContent.trim();
+
         janelaImagem.innerHTML = `
-            <div class="modal-imagem-topo">
-                <h2 id="modal-imagem-titulo"></h2>
-                <button type="button" class="btn btn-icone" data-fechar-imagem aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
-            </div>`;
-        janelaImagem.querySelector('h2').textContent = titulo;
+            <button type="button" class="btn btn-icone btn-fechar-imagem" data-fechar-imagem aria-label="Fechar imagem">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            <figure class="imagem-figura">
+                <figcaption>
+                    <span class="imagem-legenda" id="modal-imagem-titulo"></span>
+                    <span class="imagem-dica">Esc ou clique fora para fechar</span>
+                </figcaption>
+            </figure>`;
+        janelaImagem.querySelector('.imagem-legenda').textContent = titulo;
+
+        const figura = janelaImagem.querySelector('.imagem-figura');
+        const mostrar = () => {
+            janelaImagem.showModal();
+            janelaImagem.querySelector('[data-fechar-imagem]').focus();
+        };
 
         const imagem = new Image();
         imagem.alt = titulo;
+        imagem.addEventListener('load', () => {
+            figura.prepend(imagem);
+            mostrar();
+        }, { once: true });
         imagem.addEventListener('error', () => {
             const aviso = document.createElement('p');
             aviso.className = 'modal-imagem-vazia';
             aviso.textContent = 'A imagem ainda não foi adicionada.';
-            imagem.replaceWith(aviso);
-        });
+            figura.prepend(aviso);
+            mostrar();
+        }, { once: true });
         imagem.src = link.href;
-        janelaImagem.append(imagem);
-        janelaImagem.showModal();
-        janelaImagem.querySelector('[data-fechar-imagem]').focus();
     });
 
     // Contador de caracteres: <span data-contador="id-do-campo">, usando o maxlength do campo.
