@@ -32,6 +32,16 @@
         @RenderBody()
     </main>
 
+    @* Rodapé discreto: identifica o trabalho do curso. *@
+    <footer class="rodape-site">
+        @* Cada trecho fica inteiro: no celular, a linha quebra entre eles. *@
+        <p>
+            <span class="rodape-trecho"><span class="rodape-marca">RechKeeper</span></span>
+            <span class="rodape-trecho">Trabalho do curso da <strong>Academia do Programador</strong></span>
+            <span class="rodape-trecho">Desenvolvimento Agêntico · @DateTime.Now.Year</span>
+        </p>
+    </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
