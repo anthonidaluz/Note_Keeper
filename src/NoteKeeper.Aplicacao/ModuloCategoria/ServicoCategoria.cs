@@ -11,6 +11,11 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
 
     public const string MensagemTituloDuplicado = "Já existe uma categoria com este nome.";
 
+    /// <summary>
+    /// Quantas notas recentes aparecem no cartão da categoria.
+    /// </summary>
+    public const int QuantidadeNotasRecentes = 3;
+
     public async Task<Resultado<Guid>> CadastrarAsync(DadosCategoriaDto dados)
     {
         Categoria categoria = new(dados.Titulo, dados.Cor);
@@ -94,7 +99,8 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
     }
 
     /// <summary>
-    /// Lista as categorias em ordem alfabética, com a quantidade de notas ativas de cada uma (RF04).
+    /// Lista as categorias em ordem alfabética, com a quantidade de notas ativas de cada uma e as mais
+    /// recentes (RF04).
     /// </summary>
     public async Task<Resultado<List<CategoriaDto>>> SelecionarTodosAsync()
     {
@@ -102,9 +108,12 @@ public class ServicoCategoria(IRepositorioCategoria repositorioCategoria, IUnitO
 
         Dictionary<Guid, int> quantidades = await repositorioCategoria.ContarNotasAtivasPorCategoriaAsync();
 
+        Dictionary<Guid, List<ResumoNota>> recentes =
+            await repositorioCategoria.SelecionarNotasRecentesPorCategoriaAsync(QuantidadeNotasRecentes);
+
         List<CategoriaDto> dtos = categorias
             .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
-            .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id)))
+            .Select(c => CategoriaDto.De(c, quantidades.GetValueOrDefault(c.Id), recentes.GetValueOrDefault(c.Id)))
             .ToList();
 
         return Resultado.Ok(dtos);

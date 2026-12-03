@@ -192,6 +192,58 @@ public sealed class ServicoNotaTestes
     }
 
     [TestMethod]
+    public async Task Fixar_e_desafixar_devem_alterar_a_nota_e_salvar()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        repositorioNota.Registros.Add(nota);
+
+        Resultado fixar = await servico.FixarAsync(nota.Id);
+        bool fixadaDepoisDeFixar = nota.Fixada;
+        Resultado desafixar = await servico.DesafixarAsync(nota.Id);
+
+        Assert.IsTrue(fixar.Sucesso);
+        Assert.IsTrue(desafixar.Sucesso);
+        Assert.IsTrue(fixadaDepoisDeFixar);
+        Assert.IsFalse(nota.Fixada);
+        Assert.AreEqual(2, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Fixar_nota_arquivada_deve_falhar_sem_salvar()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+        nota.Arquivar();
+        repositorioNota.Registros.Add(nota);
+
+        Resultado resultado = await servico.FixarAsync(nota.Id);
+
+        Assert.Contains(ServicoNota.MensagemFixarArquivada, resultado.Erros);
+        Assert.IsFalse(nota.Fixada);
+        Assert.AreEqual(0, unitOfWork.Commits);
+    }
+
+    [TestMethod]
+    public async Task Fixar_deve_falhar_quando_nota_nao_existe()
+    {
+        Resultado resultado = await servico.FixarAsync(Guid.NewGuid());
+
+        Assert.Contains(ServicoNota.MensagemNaoEncontrada, resultado.Erros);
+    }
+
+    [TestMethod]
+    public async Task Selecionar_deve_informar_se_a_nota_esta_fixada()
+    {
+        Nota fixada = new("Fixada", null, Prioridade.Baixa);
+        fixada.DefinirFixacao(true);
+        repositorioNota.Registros.AddRange([fixada, new Nota("Solta", null, Prioridade.Baixa)]);
+
+        List<NotaDto> notas = (await servico.SelecionarAsync()).Valor!;
+
+        Assert.IsTrue(notas.Single(n => n.Titulo == "Fixada").Fixada);
+        Assert.IsFalse(notas.Single(n => n.Titulo == "Solta").Fixada);
+    }
+
+    [TestMethod]
     public async Task Arquivar_e_desarquivar_devem_falhar_quando_nota_nao_existe()
     {
         Resultado arquivar = await servico.ArquivarAsync(Guid.NewGuid());

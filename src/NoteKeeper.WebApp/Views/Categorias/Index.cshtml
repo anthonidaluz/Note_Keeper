@@ -3,7 +3,8 @@
 @*
     Mural de categorias (RF04), na mesma linguagem do mural de notas: a caixa "Criar uma categoria…" no
     topo e as categorias em cartões, na cor de cada uma, em ordem alfabética. Clicar no cartão abre a
-    edição em modal; "N notas" leva às notas da categoria. Sem categorias: só a caixa, no centro.
+    edição em modal; o cartão mostra as notas mais recentes da categoria, e "N notas" leva a todas elas.
+    Sem categorias: só a caixa, no centro. O trecho data-mural é recarregado pelo site.js após salvar ou excluir.
 *@
 @{
     ViewData["Title"] = "Categorias";
@@ -12,7 +13,7 @@
     string textoQuantidade = $"{quantidade} {(quantidade == 1 ? "categoria" : "categorias")}";
 }
 
-<div class="pagina pagina-quadro @(quantidade == 0 ? "somente-criar" : "")">
+<div class="pagina pagina-quadro @(quantidade == 0 ? "somente-criar" : "")" data-pagina-quadro>
     <h1 class="visually-hidden">Categorias</h1>
 
     <form asp-action="Cadastrar" method="post" class="captura" data-captura aria-label="Criar uma categoria">
@@ -39,6 +40,7 @@
         </div>
     </form>
 
+    <div class="mural" data-mural>
     @if (quantidade > 0)
     {
         <div class="barra-quadro">
@@ -50,10 +52,20 @@
             {
                 string notas = categoria.QuantidadeNotas == 1 ? "1 nota" : $"{categoria.QuantidadeNotas} notas";
 
-                <li class="cartao cartao-categoria @categoria.Cor.Classe()">
+                <li class="cartao cartao-categoria @categoria.Cor.Classe()" data-id="@categoria.Id">
                     <h2 class="cartao-titulo categoria-titulo text-break">
                         <a asp-action="Editar" asp-route-id="@categoria.Id" data-abrir-edicao>@categoria.Titulo</a>
                     </h2>
+
+                    @if (categoria.NotasRecentes.Count > 0)
+                    {
+                        <ul class="categoria-notas" aria-label="Notas recentes">
+                            @foreach (ResumoNota nota in categoria.NotasRecentes)
+                            {
+                                <li>@ExibicaoExtensions.TituloNota(nota.Titulo, nota.Descricao, nota.PrimeiroItem)</li>
+                            }
+                        </ul>
+                    }
 
                     <a class="categoria-contagem" asp-controller="Notas" asp-action="Index" asp-route-categoria="@categoria.Id"
                        aria-label="Ver as notas de @categoria.Titulo (@notas)">
@@ -63,7 +75,8 @@
                     <div class="cartao-rodape">
                         <partial name="_MenuCor" model='new MenuCorViewModel("Categorias", categoria.Id, categoria.Cor, categoria.Titulo)' />
                         <a class="btn btn-icone" asp-action="Excluir" asp-route-id="@categoria.Id"
-                           title="Excluir" aria-label="Excluir a categoria @categoria.Titulo">
+                           title="Excluir" aria-label="Excluir a categoria @categoria.Titulo"
+                           data-excluir="Categoria excluída. As notas dela continuam." data-id="@categoria.Id">
                             <i class="bi bi-trash3"></i>
                         </a>
                     </div>
@@ -71,4 +84,5 @@
             }
         </ul>
     }
+    </div>
 </div>

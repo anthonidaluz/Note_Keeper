@@ -91,6 +91,204 @@
 
     document.querySelectorAll("[data-editor-lista]").forEach(iniciarEditorLista);
 
+    // Quadro em alvenaria: cada cartão ocupa as linhas de 1px que a sua altura mais o espaçamento pedem,
+    // sem lacunas entre cartões de alturas diferentes. A ordem do HTML (a da ordenação) continua sendo
+    // lida por linha. Sem JavaScript, o quadro fica num grid simples.
+    const iniciarAlvenaria = quadro => {
+        // O espaçamento vertical passa a ser somado ao span de cada cartão, igual ao horizontal.
+        const espaco = parseFloat(getComputedStyle(quadro).columnGap) || 0;
+        quadro.classList.add('alvenaria');
+
+        const ajustar = cartao => {
+            const altura = cartao.getBoundingClientRect().height;
+            cartao.style.gridRowEnd = `span ${Math.ceil(altura + espaco)}`;
+        };
+
+        const ajustarTodos = () => quadro.querySelectorAll(':scope > .cartao').forEach(ajustar);
+
+        if ('ResizeObserver' in window) {
+            const observador = new ResizeObserver(entradas => entradas.forEach(entrada => ajustar(entrada.target)));
+            quadro.querySelectorAll(':scope > .cartao').forEach(cartao => observador.observe(cartao));
+        } else {
+            window.addEventListener('resize', ajustarTodos);
+        }
+
+        ajustarTodos();
+        document.fonts?.ready.then(ajustarTodos);
+    };
+
+    document.querySelectorAll('[data-alvenaria]').forEach(iniciarAlvenaria);
+
+    const iniciarEnvioAutomatico = raiz => raiz.querySelectorAll('form[data-envio-automatico]').forEach(formulario => {
+        formulario.querySelectorAll('select').forEach(campo => {
+            campo.addEventListener('change', () => formulario.requestSubmit());
+        });
+    });
+
+    // Avisos (canto inferior esquerdo). Os do servidor (TempData) e os criados aqui, como o de "Desfazer".
+    const caixaAvisos = () => document.querySelector('.notificacoes')
+        ?? document.body.appendChild(Object.assign(document.createElement('div'), { className: 'notificacoes' }));
+
+    const fecharAviso = aviso => {
+        if (!aviso?.isConnected || aviso.classList.contains('saindo')) {
+            return;
+        }
+
+        aviso.classList.add('saindo');
+        setTimeout(() => aviso.remove(), 200);
+    };
+
+    const prepararAviso = (aviso, duracao) => {
+        aviso.querySelector('.btn-close')?.addEventListener('click', () => fecharAviso(aviso));
+        setTimeout(() => fecharAviso(aviso), duracao);
+    };
+
+    const mostrarAviso = (texto, { erro = false, desfazer = null } = {}) => {
+        const aviso = document.createElement('div');
+        aviso.className = `notificacao${erro ? ' notificacao-erro' : ''}`;
+        aviso.setAttribute('role', erro ? 'alert' : 'status');
+        aviso.innerHTML = `<i class="bi ${erro ? 'bi-exclamation-circle' : 'bi-check2'}" aria-hidden="true"></i><p></p>`;
+        aviso.querySelector('p').textContent = texto;
+
+        if (desfazer) {
+            const botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'btn btn-desfazer';
+            botao.textContent = 'Desfazer';
+            botao.addEventListener('click', desfazer);
+            aviso.append(botao);
+        }
+
+        aviso.insertAdjacentHTML('beforeend', '<button type="button" class="btn-close" aria-label="Fechar aviso"></button>');
+        caixaAvisos().append(aviso);
+
+        // O aviso com "Desfazer" fecha junto com a ação pendente; os outros, sozinhos.
+        if (!desfazer) {
+            prepararAviso(aviso, 5000);
+        }
+
+        return aviso;
+    };
+
+    // Mural atualizado no lugar (RF06): depois de salvar no modal, fixar, arquivar ou excluir, a página é
+    // pedida de novo em segundo plano e só o trecho data-mural (filtros, quantidade e cartões) é trocado.
+    // A caixa de criação não é tocada, e a rolagem fica onde estava. Se falhar, recarrega a página.
+    const cartaoPorId = id => document.querySelector(`[data-mural] .cartao[data-id="${id}"]`);
+    let pendente = null;
+
+    const atualizarMural = async () => {
+        const atual = document.querySelector('[data-mural]');
+
+        try {
+            const resposta = await fetch(location.href, { headers: { 'X-Requested-With': 'mural' } });
+
+            if (!atual || !resposta.ok) {
+                throw new Error(resposta.statusText);
+            }
+
+            const pagina = new DOMParser().parseFromString(await resposta.text(), 'text/html');
+            const novo = pagina.querySelector('[data-mural]');
+            const paginaNova = pagina.querySelector('[data-pagina-quadro]');
+
+            if (!novo) {
+                throw new Error('Mural não encontrado');
+            }
+
+            const focoId = document.activeElement?.closest?.('.cartao[data-id]')?.dataset.id;
+            atual.replaceWith(novo);
+
+            if (paginaNova) {
+                document.querySelector('[data-pagina-quadro]')?.setAttribute('class', paginaNova.getAttribute('class'));
+            }
+
+            // Uma ação com "Desfazer" ainda pendente continua escondendo o seu cartão.
+            if (pendente) {
+                cartaoPorId(pendente.id)?.setAttribute('hidden', '');
+            }
+
+            novo.querySelectorAll('[data-alvenaria]').forEach(iniciarAlvenaria);
+            iniciarEnvioAutomatico(novo);
+
+            if (focoId) {
+                cartaoPorId(focoId)?.querySelector('.cartao-titulo a')?.focus({ preventScroll: true });
+            }
+        } catch {
+            location.reload();
+        }
+    };
+
+    const tokenAntifalsificacao = () => document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+    // Ações com "Desfazer" (arquivar, desarquivar, excluir): o cartão some na hora e o aviso oferece
+    // "Desfazer" por alguns segundos; só depois o pedido vai ao servidor. Uma nova ação, ou sair da
+    // página, conclui a anterior na hora. Sem JavaScript, continuam as páginas e os avisos de antes.
+    const duracaoDesfazer = 6000;
+
+    const concluirPendente = () => {
+        if (!pendente) {
+            return;
+        }
+
+        const { id, url, corpo, aviso, timer } = pendente;
+        pendente = null;
+        clearTimeout(timer);
+        fecharAviso(aviso);
+
+        return fetch(url, { method: 'POST', body: corpo, headers: { 'X-Requested-With': 'fetch' }, keepalive: true })
+            .then(resposta => {
+                if (!resposta.ok) {
+                    throw new Error(resposta.statusText);
+                }
+
+                cartaoPorId(id)?.remove();
+                return atualizarMural();
+            })
+            .catch(() => {
+                cartaoPorId(id)?.removeAttribute('hidden');
+                mostrarAviso('Não foi possível concluir a ação. Tente de novo.', { erro: true });
+            });
+    };
+
+    const acaoComDesfazer = ({ id, url, corpo, texto }) => {
+        concluirPendente();
+
+        const cartao = cartaoPorId(id);
+        cartao?.setAttribute('hidden', '');
+
+        const desfazer = () => {
+            if (pendente?.id !== id) {
+                return;
+            }
+
+            clearTimeout(pendente.timer);
+            fecharAviso(pendente.aviso);
+            pendente = null;
+            const restaurado = cartaoPorId(id);
+            restaurado?.removeAttribute('hidden');
+            restaurado?.querySelector('.cartao-titulo a')?.focus({ preventScroll: true });
+        };
+
+        const aviso = mostrarAviso(texto, { desfazer });
+        aviso.querySelector('.btn-close').addEventListener('click', concluirPendente);
+        pendente = { id, url, corpo, aviso, timer: setTimeout(concluirPendente, duracaoDesfazer) };
+        aviso.querySelector('.btn-desfazer').focus({ preventScroll: true });
+    };
+
+    window.addEventListener('pagehide', concluirPendente);
+
+    // Arquivar/desarquivar pelo botão do cartão.
+    document.addEventListener('submit', evento => {
+        const formulario = evento.target;
+        const id = formulario.dataset?.desfazer ? formulario.closest('[data-mural] .cartao[data-id]')?.dataset.id : null;
+
+        if (!id) {
+            return;
+        }
+
+        evento.preventDefault();
+        acaoComDesfazer({ id, url: formulario.action, corpo: new FormData(formulario), texto: formulario.dataset.desfazer });
+    });
+
     // Caixa "Criar uma nota…": fechada mostra só o título; abre ao clicar ou focar.
     document.querySelectorAll('[data-captura]').forEach(caixa => {
         const titulo = caixa.querySelector('.captura-titulo');
@@ -172,6 +370,7 @@
     // Ações no próprio cartão (cor e itens da lista): enviadas em segundo plano, e o cartão muda no lugar,
     // sem recarregar a página nem perder a rolagem. Se o envio falhar, o formulário vai do jeito normal.
     const atualizarCartao = {
+        fixar: () => atualizarMural(),
         item(formulario) {
             const botao = formulario.querySelector(".caixa-item");
             const marcado = botao.getAttribute("aria-checked") !== "true";
@@ -276,7 +475,7 @@
     // Edição em modal (RF06): clicar no cartão abre a nota ampliada por cima do mural, sem trocar de página.
     // O formulário vem do servidor (o mesmo GET da página de edição, com X-Requested-With: fetch) e é enviado
     // em segundo plano; com erro de validação, o servidor devolve o formulário com as mensagens (422) e o
-    // modal continua aberto. Salvo, o mural recarrega no mesmo lugar e mostra o aviso. Se algo falhar, ou
+    // modal continua aberto. Salvo, o modal fecha e o mural é atualizado no lugar. Se algo falhar, ou
     // sem JavaScript, o cartão leva à página de edição, como antes.
     const modal = document.createElement("dialog");
     modal.className = "modal-nota";
@@ -390,6 +589,28 @@
         }
     };
 
+    // Excluir (no modal ou no cartão da categoria): fecha o modal e exclui com "Desfazer". Sem o cartão
+    // na página, ou com Ctrl/Cmd, o link leva à página de confirmação, como sem JavaScript.
+    document.addEventListener("click", evento => {
+        const link = evento.target.closest?.("a[data-excluir]");
+        const token = tokenAntifalsificacao();
+
+        if (!link || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey
+            || !cartaoPorId(link.dataset.id) || !token) {
+            return;
+        }
+
+        evento.preventDefault();
+        const corpo = new FormData();
+        corpo.append("__RequestVerificationToken", token);
+
+        if (modal.open) {
+            fecharModal();
+        }
+
+        acaoComDesfazer({ id: link.dataset.id, url: link.href, corpo, texto: link.dataset.excluir });
+    });
+
     document.addEventListener("click", evento => {
         const link = evento.target.closest?.("a[data-abrir-edicao]");
 
@@ -429,9 +650,12 @@
                 throw new Error(resposta.statusText);
             }
 
-            // O aviso de sucesso fica guardado no servidor até a próxima página: recarregar o mural o mostra,
-            // já com a nota atualizada e na mesma posição da rolagem.
-            location.reload();
+            // Salvo: fecha o modal e atualiza só o mural, sem recarregar a página nem mostrar aviso. O foco
+            // volta para o cartão editado, que foi trocado pelo novo.
+            const id = origemModal?.closest(".cartao[data-id]")?.dataset.id;
+            fecharModal();
+            await atualizarMural();
+            setTimeout(() => cartaoPorId(id)?.querySelector(".cartao-titulo a")?.focus({ preventScroll: true }), 130);
         } catch {
             formulario.dataset.envioNormal = "true";
             salvar.disabled = false;
@@ -485,49 +709,11 @@
         }
     });
 
-    // Quadro em alvenaria: cada cartão ocupa as linhas de 1px que a sua altura mais o espaçamento pedem,
-    // sem lacunas entre cartões de alturas diferentes. A ordem do HTML (a da ordenação) continua sendo
-    // lida por linha. Sem JavaScript, o quadro fica num grid simples.
-    document.querySelectorAll('[data-alvenaria]').forEach(quadro => {
-        // O espaçamento vertical passa a ser somado ao span de cada cartão, igual ao horizontal.
-        const espaco = parseFloat(getComputedStyle(quadro).columnGap) || 0;
-        quadro.classList.add('alvenaria');
-
-        const ajustar = cartao => {
-            const altura = cartao.getBoundingClientRect().height;
-            cartao.style.gridRowEnd = `span ${Math.ceil(altura + espaco)}`;
-        };
-
-        const ajustarTodos = () => quadro.querySelectorAll(':scope > .cartao').forEach(ajustar);
-
-        if ('ResizeObserver' in window) {
-            const observador = new ResizeObserver(entradas => entradas.forEach(entrada => ajustar(entrada.target)));
-            quadro.querySelectorAll(':scope > .cartao').forEach(cartao => observador.observe(cartao));
-        } else {
-            window.addEventListener('resize', ajustarTodos);
-        }
-
-        ajustarTodos();
-        document.fonts?.ready.then(ajustarTodos);
-    });
-
     // Formulários com data-envio-automatico são enviados ao mudar um <select> (ordenação da lista).
-    document.querySelectorAll('form[data-envio-automatico]').forEach(formulario => {
-        formulario.querySelectorAll('select').forEach(campo => {
-            campo.addEventListener('change', () => formulario.requestSubmit());
-        });
-    });
+    iniciarEnvioAutomatico(document);
 
-    // Avisos de ação somem depois de alguns segundos, ou ao clicar em fechar.
-    document.querySelectorAll('.notificacao').forEach(notificacao => {
-        const fechar = () => {
-            notificacao.classList.add('saindo');
-            setTimeout(() => notificacao.remove(), 200);
-        };
-
-        notificacao.querySelector('.btn-close')?.addEventListener('click', fechar);
-        setTimeout(fechar, 5000);
-    });
+    // Avisos vindos do servidor somem depois de alguns segundos, ou ao clicar em fechar.
+    document.querySelectorAll('.notificacao').forEach(aviso => prepararAviso(aviso, 5000));
 
     // Contador de caracteres: <span data-contador="id-do-campo">, usando o maxlength do campo.
     document.querySelectorAll('[data-contador]').forEach(contador => {

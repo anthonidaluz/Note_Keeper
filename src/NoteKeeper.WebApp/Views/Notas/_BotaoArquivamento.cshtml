@@ -12,7 +12,9 @@
     string classes = comTexto ? "btn btn-secundario" : "btn btn-icone";
 }
 
-<form asp-action="@acao" asp-route-id="@Model.Id" method="post" class="d-inline">
+@* No mural, o site.js arquiva na hora e mostra o aviso com "Desfazer" (data-desfazer). *@
+<form asp-action="@acao" asp-route-id="@Model.Id" method="post" class="d-inline"
+      data-desfazer="@(Model.Arquivada ? "Nota desarquivada." : "Nota arquivada.")">
     <input type="hidden" name="urlRetorno" value="@urlRetorno" />
     <button type="submit" class="@classes" title="@acao" aria-label="@acao @Model.TituloExibicao()">
         <i class="bi @icone"></i>@(comTexto ? acao : "")

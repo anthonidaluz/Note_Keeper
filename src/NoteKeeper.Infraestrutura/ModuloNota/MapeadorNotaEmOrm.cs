@@ -61,6 +61,9 @@ public class MapeadorNotaEmOrm : IEntityTypeConfiguration<Nota>
         builder.Property(n => n.Arquivada)
             .IsRequired();
 
+        builder.Property(n => n.Fixada)
+            .IsRequired();
+
         builder.Property(n => n.DataCriacao)
             .IsRequired();
 

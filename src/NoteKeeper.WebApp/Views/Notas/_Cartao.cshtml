@@ -1,0 +1,67 @@
+@model NotaDto
+
+@*
+    Cartão de uma nota no mural. O link do título cobre o cartão e abre a edição (em modal, com
+    JavaScript). O alfinete (RF17) fixa a nota no topo; aparece ao passar o mouse e fica à vista
+    quando a nota está fixada. data-id liga o cartão às ações com "Desfazer" do site.js.
+*@
+@{
+    string urlAtual = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<li class="cartao @Model.Cor.Classe() @(Model.Fixada ? "fixada" : null)" data-id="@Model.Id">
+    <div class="cartao-topo">
+        <partial name="_BadgePrioridade" model="Model.Prioridade" />
+        <time datetime="@Model.DataCriacao.ToString("s")" title="Criada em @Model.DataCriacao.ToString("dd/MM/yyyy 'às' HH:mm")">
+            @Model.DataCriacao.ToString("d 'de' MMM")
+        </time>
+
+        @if (!Model.Arquivada)
+        {
+            string acao = Model.Fixada ? "Desafixar" : "Fixar";
+
+            <form asp-action="@acao" asp-route-id="@Model.Id" method="post" class="form-fixar" data-acao-rapida="fixar">
+                <input type="hidden" name="urlRetorno" value="@urlAtual" />
+                <button type="submit" class="btn btn-icone btn-fixar" title="@(Model.Fixada ? "Desafixar nota" : "Fixar nota")"
+                        aria-label="@(Model.Fixada ? "Desafixar" : "Fixar") @Model.TituloExibicao()" aria-pressed="@(Model.Fixada ? "true" : "false")">
+                    <i class="bi @(Model.Fixada ? "bi-pin-angle-fill" : "bi-pin-angle")"></i>
+                </button>
+            </form>
+        }
+    </div>
+
+    @* Só uma lista: o título derivado seria o primeiro item repetido; fica só para leitores de tela. *@
+    @if (Model.SoLista())
+    {
+        <h3 class="cartao-titulo cartao-titulo-oculto">
+            <a asp-action="Editar" asp-route-id="@Model.Id" asp-route-urlRetorno="@urlAtual" data-abrir-edicao><span class="visually-hidden">Lista: @Model.TituloExibicao()</span></a>
+        </h3>
+    }
+    else
+    {
+        <h3 class="cartao-titulo text-break @(Model.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
+            <a asp-action="Editar" asp-route-id="@Model.Id" asp-route-urlRetorno="@urlAtual" data-abrir-edicao>@Model.TituloExibicao()</a>
+        </h3>
+    }
+
+    @* Sem título, o título exibido já é o início da descrição: não repete o resumo. *@
+    @if (Model.Descricao is not null && !Model.SemTituloProprio())
+    {
+        <p class="cartao-resumo">@Model.Descricao</p>
+    }
+
+    @if (Model.Itens.Count > 0)
+    {
+        <partial name="_ListaCartao" model="Model" />
+    }
+
+    @if (Model.Categorias.Count > 0)
+    {
+        <partial name="_EtiquetasCategorias" model="Model.Categorias" />
+    }
+
+    <div class="cartao-rodape">
+        <partial name="_MenuCor" model='new MenuCorViewModel("Notas", Model.Id, Model.Cor, Model.TituloExibicao())' />
+        <partial name="_BotaoArquivamento" model="Model" />
+    </div>
+</li>

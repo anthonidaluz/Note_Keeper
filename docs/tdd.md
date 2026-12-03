@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 03/12/2026: categorias recriadas, com cor (migration `AdicionaCategoriasComCor`), e edição da nota em modal.
+> Última atualização: 03/12/2026: usabilidade ("Desfazer", mural atualizado no lugar, notas fixadas com a migration `AdicionaNotaFixada`, linha de categorias, prévia no cartão de categoria); antes, categorias com cor e edição em modal.
 
 ---
 
@@ -37,6 +37,7 @@
 | `Cor` | `Cor` (enum) | Padrão `Padrao` (RF15) |
 | `Itens` | `IReadOnlyCollection<ItemChecklist>` | Até 50 itens; ordem em `ItemChecklist.Ordem` (RF16, RN10) |
 | `Arquivada` | `bool` | Padrão `false` (RN08) |
+| `Fixada` | `bool` | Padrão `false`; `DefinirFixacao` recusa nota arquivada, e arquivar desafixa (RN12, RF17) |
 | `DataCriacao` | `DateTime` | Definida na criação, imutável (RN09) |
 | `DataAtualizacao` | `DateTime?` | Atualizada a cada edição (RN09) |
 | `Categorias` | `List<Categoria>` | N:N pela junção `NotaCategoria`, sem repetir (RN05); `Atualizar` sem categorias mantém as atuais |
@@ -95,7 +96,7 @@ Assim as regras de listagem (RF10, RF12, RF13) ficam num só lugar e são testad
 | `DataCriacao` | `DateTime` | Definida na criação |
 | `Notas` | `List<Nota>` | Navegação inversa da N:N; o vínculo é definido pela nota |
 
-As categorias existiram no MVP, saíram na entrega final (migration `RemoveCategorias`) e voltaram em 03/12/2026 com a cor (migration `AdicionaCategoriasComCor`). `IRepositorioCategoria` acrescenta `ExisteComTituloAsync`, `SelecionarPorIdsAsync` e `ContarNotasAtivasPorCategoriaAsync` (só notas não arquivadas). O `ServicoNota` recebe os ids escolhidos e busca as categorias pelo repositório; ids que não existem são ignorados.
+As categorias existiram no MVP, saíram na entrega final (migration `RemoveCategorias`) e voltaram em 03/12/2026 com a cor (migration `AdicionaCategoriasComCor`). `IRepositorioCategoria` acrescenta `ExisteComTituloAsync`, `SelecionarPorIdsAsync`, `ContarNotasAtivasPorCategoriaAsync` (só notas não arquivadas) e `SelecionarNotasRecentesPorCategoriaAsync` (as notas ativas mais recentes de cada categoria, como `ResumoNota`, para a prévia do cartão; o `CategoriaDto` traz até 3 em `NotasRecentes`). O `ServicoNota` recebe os ids escolhidos e busca as categorias pelo repositório; ids que não existem são ignorados.
 
 ---
 
@@ -166,6 +167,7 @@ WebApp ──► Aplicacao ──► Dominio
 | Detalhes da nota | `/notas/detalhes/{id}` |
 | Confirmar exclusão de nota | `/notas/excluir/{id}` |
 | Arquivar / desarquivar (POST) | `/notas/arquivar/{id}`, `/notas/desarquivar/{id}` |
+| Fixar / desafixar (POST) | `/notas/fixar/{id}`, `/notas/desafixar/{id}` |
 | Trocar a cor (POST) | `/notas/cor/{id}` |
 | Marcar / desmarcar item (POST) | `/notas/alternar-item/{id}/{itemId}` |
 | Página de erro | `/erro` (exceção não tratada) e `/erro/{codigo}` (re-execução de 404, 400, 405...) |
@@ -173,10 +175,15 @@ WebApp ──► Aplicacao ──► Dominio
 - Todas as ações que alteram dados são `POST` com token antiforgery (`[ValidateAntiForgeryToken]`).
 - Arquivar/desarquivar e cadastrar nota recebem `urlRetorno`, aceita apenas se for local (`Url.IsLocalUrl` + `LocalRedirect`), para voltar à página de origem com os filtros sem abrir brecha de *open redirect*.
 - `UseStatusCodePagesWithReExecute("/erro/{0}")` mostra a página amigável mantendo o código HTTP original. Em produção, `UseExceptionHandler("/erro")` trata exceções (em Development fica a página de exceção do ASP.NET).
-- Sem barra lateral nem busca: o header (`_Layout`) é uma linha só, centralizada (`BarraSuperiorViewComponent`): a marca e as seções Notas, Categorias e Arquivadas em botões `.chip` de cantos quase retos, como a caixa de criação (`aria-current="page"` na atual; em telas estreitas, só ícones com `aria-label`).
+- Sem barra lateral nem busca: o header (`_Layout`) é uma linha só, centralizada (`BarraSuperiorViewComponent`): a marca e as seções Notas, Categorias e Arquivadas em botões `.chip` de cantos quase retos, como a caixa de criação (`aria-current="page"` na atual; no celular, abaixo de 576px, só ícones com `aria-label`).
 - Acima do mural, só a quantidade e a ordenação (formulário próprio), e só quando há notas. O filtro ainda aceita `?busca=`, mas a interface não tem campo de busca.
-- Clicar no cartão abre a edição em modal (`_ModalEdicao`, num `<dialog>` criado pelo `site.js`). O link do título (`data-abrir-edicao`) aponta para `/notas/editar/{id}?urlRetorno=…` e cobre o cartão inteiro com `::after`; o botão de arquivar fica por cima. O script pede essa URL com `X-Requested-With: fetch`, e o controller devolve só o trecho do formulário (`404` se a nota não existe). O envio também é em segundo plano. Ao salvar, o controller responde `204` e o mural recarrega e mostra o aviso guardado em `TempData`. Com erro, devolve o trecho com status `422` e as mensagens, e o modal continua aberto. Fechar (Esc, clique fora, Cancelar) compara o formulário com o estado de quando abriu e pergunta antes de descartar. Se o carregamento ou o envio falhar, e sem JavaScript, vale a página de edição: salvar ou cancelar volta para a `urlRetorno`, aceita só se for local; sem ela, volta para `/notas`. Ctrl+clique abre a página de edição em outra aba. O modal tem o botão "Excluir", que leva à confirmação.
+- Clicar no cartão abre a edição em modal (`_ModalEdicao`, num `<dialog>` criado pelo `site.js`). O link do título (`data-abrir-edicao`) aponta para `/notas/editar/{id}?urlRetorno=…` e cobre o cartão inteiro com `::after`; o botão de arquivar fica por cima. O script pede essa URL com `X-Requested-With: fetch`, e o controller devolve só o trecho do formulário (`404` se a nota não existe). O envio também é em segundo plano. Ao salvar, o controller responde `204`, o modal fecha e o mural é atualizado no lugar (ver "Mural atualizado no lugar"), sem aviso, com o foco de volta no cartão. Com erro, devolve o trecho com status `422` e as mensagens, e o modal continua aberto. Fechar (Esc, clique fora, Cancelar) compara o formulário com o estado de quando abriu e pergunta antes de descartar. Se o carregamento ou o envio falhar, e sem JavaScript, vale a página de edição: salvar ou cancelar volta para a `urlRetorno`, aceita só se for local; sem ela, volta para `/notas`. Ctrl+clique abre a página de edição em outra aba. O modal tem o botão "Excluir" (`data-excluir`), que fecha o modal e exclui com "Desfazer"; sem JavaScript, leva à confirmação.
 - Cor e itens no cartão (`_MenuCor`, `_ListaCartao`): formulários `POST` comuns, que funcionam sem JavaScript (a paleta usa `<details>`). Com JavaScript, `site.js` envia em segundo plano com o cabeçalho `X-Requested-With: fetch`; o controller responde `204` e o cartão muda no lugar, sem recarregar nem perder a rolagem. Se o envio falhar, o formulário vai do jeito normal. As caixas dos itens e a paleta ficam acima do link que cobre o cartão; o texto do item abre a edição.
+- Mural atualizado no lugar: `_Listagem` e `Categorias/Index` marcam o trecho trocável com `data-mural` (linha de categorias, quantidade, seções e cartões; a caixa de criação fica fora). Depois de salvar no modal, fixar, arquivar ou excluir, `atualizarMural()` pede a mesma URL em segundo plano, troca só esse trecho, reaplica a alvenaria e a ordenação automática, e copia a classe da página (`somente-criar`). Se falhar, recarrega a página.
+- "Desfazer" (RN06, RN07, RF13): arquivar/desarquivar (`form[data-desfazer]` no cartão) e excluir (`a[data-excluir]` no modal e no cartão de categoria) escondem o cartão (`hidden`, pelo `data-id`) e mostram um aviso com "Desfazer" por 6 s. Só ao fim do tempo, ao fechar o aviso, numa nova ação ou ao sair da página (`pagehide`, com `fetch` `keepalive`) o `POST` vai ao servidor, com o token antifalsificação do formulário da página e `X-Requested-With: fetch`; o controller responde `204` sem `TempData`. Se o envio falhar, o cartão volta e aparece um aviso de erro. Sem o cartão na página (detalhes) ou sem JavaScript, valem a página de confirmação e o aviso do servidor.
+- Fixar (RF17): `POST /notas/fixar/{id}` e `/notas/desafixar/{id}` pelo alfinete de `_Cartao` (`data-acao-rapida="fixar"`); o mural é atualizado em seguida. `_Listagem` separa as notas com `Fixada` na seção "Fixadas" e as demais em "Outras", mantendo a ordenação do filtro em cada uma; em "Arquivadas" não há alfinete.
+- Sem piscar ao carregar: um `<script>` no `<head>` põe a classe `js` no `<html>`, e o CSS já desenha a caixa de criação fechada até o `site.js` marcá-la (`data-com-script`).
+- Avisos: criar e editar não gravam `TempData` (RN13). O aviso com "Desfazer" é criado pelo `site.js` no mesmo contêiner `.notificacoes` dos avisos do servidor.
 - Editor da lista (`_EditorLista`, no formulário e na caixa de criação): campos `Itens[i].Id`, `Itens[i].Texto` e `Itens[i].Concluido`; o JavaScript refaz os índices a cada mudança. A última linha fica sempre vazia; escrever nela cria o item. Sem JavaScript, dá para incluir um item por vez.
 - Favicon: `wwwroot/favicon.svg` (R escuro sobre roxo), com `favicon.ico` (16, 32 e 48 px) para navegadores antigos.
 - Quadro de cartões em alvenaria (`_Listagem`, usado por Notas e Arquivadas): sem JavaScript é um CSS Grid simples; com JavaScript (`site.js`) usa linhas de 1px e cada cartão recebe `grid-row-end: span N` pela própria altura (recalculado com `ResizeObserver`). A ordem do HTML continua sendo a da ordenação, lida por linha. Nota sem título mostra o início da descrição no lugar do título.
@@ -190,9 +197,9 @@ O visual usa tokens em `wwwroot/css/site.css`, em tema escuro: fundo `#1e1f22`, 
 
 ## 7. Testes
 
-- **Domínio:** validações (título ou descrição, tamanhos, prioridade; nome e cor da categoria); arquivamento; categorias da nota sem repetir; `FiltroNotas` em memória, inclusive por categoria.
-- **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados; `ServicoCategoria` (nome único sem diferenciar maiúsculas, cor, contagem só de notas ativas) e categorias escolhidas na nota.
-- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata) e as categorias (nome único, contagem, filtro em SQL, troca de vínculos e exclusão da categoria mantendo as notas). Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
+- **Domínio:** validações (título ou descrição, tamanhos, prioridade; nome e cor da categoria); arquivamento; fixação (só nota ativa; arquivar desafixa); categorias da nota sem repetir; `FiltroNotas` em memória, inclusive por categoria.
+- **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados; `ServicoCategoria` (nome único sem diferenciar maiúsculas, cor, contagem só de notas ativas, notas recentes), fixar/desafixar e categorias escolhidas na nota.
+- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata) e as categorias (nome único, contagem, notas recentes, filtro em SQL, troca de vínculos e exclusão da categoria mantendo as notas) e a fixação. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
 
 ---
 

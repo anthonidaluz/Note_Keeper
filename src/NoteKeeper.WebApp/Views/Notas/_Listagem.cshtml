@@ -1,9 +1,11 @@
 @model ListagemNotasViewModel
 
 @*
-    Listagem de notas ativas ou arquivadas (RF09, RF10, RF12, RF13): acima do mural, a quantidade, a
-    categoria do filtro (com o X para sair dele) e a ordenação. Sem nenhuma nota ativa e sem filtro: só
-    a caixa "Criar uma nota…", no centro.
+    Listagem de notas ativas ou arquivadas (RF09, RF10, RF12, RF13, RF17): acima do mural, a linha de
+    categorias para filtrar, a quantidade e a ordenação; as notas fixadas vêm primeiro, numa seção
+    própria. Sem nenhuma nota ativa e sem filtro: só a caixa "Criar uma nota…", no centro.
+    O trecho data-mural é recarregado pelo site.js depois de salvar, fixar, arquivar ou excluir,
+    sem recarregar a página.
 *@
 @{
     FiltroNotas filtro = Model.ParaFiltro();
@@ -11,11 +13,12 @@
     CategoriaDto? categoria = Model.CategoriaSelecionada;
     bool somenteCriar = !Model.Arquivadas && quantidade == 0 && categoria is null;
     string textoQuantidade = $"{quantidade} {(quantidade == 1 ? "nota" : "notas")}";
-    string urlAtual = $"{Context.Request.Path}{Context.Request.QueryString}";
     string acaoAtual = Model.Arquivadas ? "Arquivadas" : "Index";
+    List<NotaDto> fixadas = Model.Arquivadas ? [] : Model.Notas.Where(n => n.Fixada).ToList();
+    List<NotaDto> outras = Model.Notas.Where(n => !fixadas.Contains(n)).ToList();
 }
 
-<div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")">
+<div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")" data-pagina-quadro>
     @if (Model.Arquivadas)
     {
         <h1 class="titulo-quadro">Arquivadas</h1>
@@ -26,25 +29,27 @@
         <partial name="_Captura" model="Model" />
     }
 
-    @if (quantidade > 0 || categoria is not null)
-    {
-        <div class="barra-quadro">
-            <p class="filtro-atual">
-                <span>@textoQuantidade</span>
-                @if (categoria is not null)
+    <div class="mural" data-mural>
+        @if (!somenteCriar && Model.CategoriasDisponiveis.Count > 0)
+        {
+            <nav class="filtro-categorias" aria-label="Filtrar por categoria">
+                <a class="filtro-opcao" asp-action="@acaoAtual" asp-route-ordenacao="@Model.Ordenacao"
+                   aria-current="@(categoria is null ? "page" : null)">Todas</a>
+                @foreach (CategoriaDto opcao in Model.CategoriasDisponiveis)
                 {
-                    <span class="filtro-categoria">
-                        <span class="etiqueta-cor @categoria.Cor.Classe()" aria-hidden="true"></span>@categoria.Titulo
-                        <a class="btn btn-icone btn-limpar-filtro" asp-action="@acaoAtual" asp-route-ordenacao="@Model.Ordenacao"
-                           title="Mostrar todas as notas" aria-label="Sair do filtro @categoria.Titulo e mostrar todas as notas">
-                            <i class="bi bi-x-lg"></i>
-                        </a>
-                    </span>
+                    <a class="filtro-opcao" asp-action="@acaoAtual" asp-route-categoria="@opcao.Id" asp-route-ordenacao="@Model.Ordenacao"
+                       aria-current="@(opcao.Id == categoria?.Id ? "page" : null)">
+                        <span class="etiqueta-cor @opcao.Cor.Classe()" aria-hidden="true"></span>@opcao.Titulo
+                    </a>
                 }
-            </p>
+            </nav>
+        }
 
-            @if (quantidade > 0)
-            {
+        @if (quantidade > 0)
+        {
+            <div class="barra-quadro">
+                <p class="filtro-atual"><span>@textoQuantidade</span></p>
+
                 <form method="get" class="ordenacao" data-envio-automatico>
                     @if (filtro.Busca is not null)
                     {
@@ -63,77 +68,57 @@
                     </select>
                     <noscript><button type="submit" class="btn btn-sm btn-secundario">Aplicar</button></noscript>
                 </form>
-            }
-        </div>
-    }
+            </div>
+        }
 
-    @if (quantidade == 0 && categoria is not null)
-    {
-        <div class="vazio-simples">
-            <p>
-                @(Model.Arquivadas ? "Nenhuma nota arquivada" : "Nenhuma nota") em <strong>@categoria.Titulo</strong>.
-                @if (!Model.Arquivadas)
+        @if (quantidade == 0 && categoria is not null)
+        {
+            <div class="vazio-simples">
+                <p>
+                    @(Model.Arquivadas ? "Nenhuma nota arquivada" : "Nenhuma nota") em <strong>@categoria.Titulo</strong>.
+                    @if (!Model.Arquivadas)
+                    {
+                        <text>Notas criadas pela caixa acima já entram nesta categoria.</text>
+                    }
+                </p>
+            </div>
+        }
+        else if (quantidade == 0 && Model.Arquivadas)
+        {
+            <div class="vazio-simples">
+                <p>Nenhuma nota arquivada. Notas arquivadas saem da lista e ficam guardadas aqui.</p>
+            </div>
+        }
+        else if (fixadas.Count > 0)
+        {
+            <h2 class="secao-quadro">Fixadas</h2>
+            <ul class="quadro" data-alvenaria>
+                @foreach (NotaDto nota in fixadas)
                 {
-                    <text>Notas criadas pela caixa acima já entram nesta categoria.</text>
+                    <partial name="_Cartao" model="nota" />
                 }
-            </p>
-        </div>
-    }
-    else if (quantidade == 0 && Model.Arquivadas)
-    {
-        <div class="vazio-simples">
-            <p>Nenhuma nota arquivada. Notas arquivadas saem da lista e ficam guardadas aqui.</p>
-        </div>
-    }
-    else if (quantidade > 0)
-    {
-        <ul class="quadro" data-alvenaria>
-            @foreach (NotaDto nota in Model.Notas)
+            </ul>
+
+            @if (outras.Count > 0)
             {
-                <li class="cartao @nota.Cor.Classe()">
-                    <div class="cartao-topo">
-                        <partial name="_BadgePrioridade" model="nota.Prioridade" />
-                        <time datetime="@nota.DataCriacao.ToString("s")" title="Criada em @nota.DataCriacao.ToString("dd/MM/yyyy 'às' HH:mm")">
-                            @nota.DataCriacao.ToString("d 'de' MMM")
-                        </time>
-                    </div>
-
-                    @* Só uma lista: o título derivado seria o primeiro item repetido; fica só para leitores de tela. *@
-                    @if (nota.SoLista())
+                <h2 class="secao-quadro">Outras</h2>
+                <ul class="quadro" data-alvenaria>
+                    @foreach (NotaDto nota in outras)
                     {
-                        <h2 class="cartao-titulo cartao-titulo-oculto">
-                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual" data-abrir-edicao><span class="visually-hidden">Lista: @nota.TituloExibicao()</span></a>
-                        </h2>
+                        <partial name="_Cartao" model="nota" />
                     }
-                    else
-                    {
-                        <h2 class="cartao-titulo text-break @(nota.SemTituloProprio() ? "cartao-titulo-derivado" : null)">
-                            <a asp-action="Editar" asp-route-id="@nota.Id" asp-route-urlRetorno="@urlAtual" data-abrir-edicao>@nota.TituloExibicao()</a>
-                        </h2>
-                    }
-
-                    @* Sem título, o título exibido já é o início da descrição: não repete o resumo. *@
-                    @if (nota.Descricao is not null && !nota.SemTituloProprio())
-                    {
-                        <p class="cartao-resumo">@nota.Descricao</p>
-                    }
-
-                    @if (nota.Itens.Count > 0)
-                    {
-                        <partial name="_ListaCartao" model="nota" />
-                    }
-
-                    @if (nota.Categorias.Count > 0)
-                    {
-                        <partial name="_EtiquetasCategorias" model="nota.Categorias" />
-                    }
-
-                    <div class="cartao-rodape">
-                        <partial name="_MenuCor" model='new MenuCorViewModel("Notas", nota.Id, nota.Cor, nota.TituloExibicao())' />
-                        <partial name="_BotaoArquivamento" model="nota" />
-                    </div>
-                </li>
+                </ul>
             }
-        </ul>
-    }
+        }
+        else if (quantidade > 0)
+        {
+            <h2 class="visually-hidden">Notas</h2>
+            <ul class="quadro" data-alvenaria>
+                @foreach (NotaDto nota in outras)
+                {
+                    <partial name="_Cartao" model="nota" />
+                }
+            </ul>
+        }
+    </div>
 </div>

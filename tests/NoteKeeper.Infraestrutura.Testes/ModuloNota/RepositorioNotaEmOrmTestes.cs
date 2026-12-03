@@ -257,6 +257,24 @@ public sealed class RepositorioNotaEmOrmTestes
         Assert.AreEqual(0, await verificacao.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM ItensChecklist").SingleAsync());
     }
 
+    [TestMethod]
+    public async Task Fixacao_deve_ser_persistida()
+    {
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            RepositorioNotaEmOrm repositorio = new(dbContext);
+            Nota nota = (await repositorio.SelecionarPorIdAsync(ideia.Id))!;
+            nota.DefinirFixacao(true);
+            repositorio.Editar(nota);
+            await dbContext.CommitAsync();
+        }
+
+        await using NoteKeeperDbContext verificacao = BancoDeTestes.CriarContexto();
+
+        Assert.IsTrue((await new RepositorioNotaEmOrm(verificacao).SelecionarPorIdAsync(ideia.Id))!.Fixada);
+        Assert.IsFalse((await new RepositorioNotaEmOrm(verificacao).SelecionarPorIdAsync(mercado.Id))!.Fixada);
+    }
+
     private static Guid[] Ids(params IEnumerable<EntidadeBase> entidades)
     {
         return entidades.Select(e => e.Id).ToArray();

@@ -34,6 +34,11 @@ public class Nota : EntidadeBase
 
     public bool Arquivada { get; private set; }
 
+    /// <summary>
+    /// Nota fixada no topo do mural (RF17). Só notas ativas ficam fixadas.
+    /// </summary>
+    public bool Fixada { get; private set; }
+
     public DateTime DataCriacao { get; private set; }
 
     public DateTime? DataAtualizacao { get; private set; }
@@ -89,6 +94,26 @@ public class Nota : EntidadeBase
     public void Desarquivar()
     {
         DefinirArquivamento(false);
+    }
+
+    /// <summary>
+    /// Fixa ou desafixa a nota no topo do mural (RF17). Uma nota arquivada não pode ser fixada;
+    /// não faz nada se já estiver no estado pedido. Retorna <c>false</c> se a nota estiver arquivada.
+    /// </summary>
+    public bool DefinirFixacao(bool fixada)
+    {
+        if (fixada && Arquivada)
+        {
+            return false;
+        }
+
+        if (Fixada != fixada)
+        {
+            Fixada = fixada;
+            DataAtualizacao = DateTime.Now;
+        }
+
+        return true;
     }
 
     /// <summary>
@@ -169,7 +194,7 @@ public class Nota : EntidadeBase
     }
 
     /// <summary>
-    /// A mudança de arquivamento conta como atualização (RN09).
+    /// A mudança de arquivamento conta como atualização (RN09). Arquivar desafixa a nota (RF17).
     /// </summary>
     private void DefinirArquivamento(bool arquivada)
     {
@@ -179,6 +204,12 @@ public class Nota : EntidadeBase
         }
 
         Arquivada = arquivada;
+
+        if (arquivada)
+        {
+            Fixada = false;
+        }
+
         DataAtualizacao = DateTime.Now;
     }
 

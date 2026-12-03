@@ -13,7 +13,8 @@ public record NotaDto(
     DateTime? DataAtualizacao,
     Cor Cor,
     IReadOnlyList<ItemChecklistDto> Itens,
-    IReadOnlyList<CategoriaDaNotaDto> Categorias)
+    IReadOnlyList<CategoriaDaNotaDto> Categorias,
+    bool Fixada = false)
 {
     public static NotaDto De(Nota nota) => new(
         nota.Id,
@@ -28,7 +29,8 @@ public record NotaDto(
         nota.Categorias
             .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
             .Select(CategoriaDaNotaDto.De)
-            .ToList());
+            .ToList(),
+        nota.Fixada);
 }
 
 public record ItemChecklistDto(Guid Id, string Texto, bool Concluido)

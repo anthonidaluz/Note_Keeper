@@ -44,4 +44,17 @@ internal sealed class RepositorioCategoriaFake : IRepositorioCategoria
             c => c.Id,
             c => Notas.Count(n => !n.Arquivada && n.Categorias.Any(nc => nc.Id == c.Id))));
     }
+
+    public Task<Dictionary<Guid, List<ResumoNota>>> SelecionarNotasRecentesPorCategoriaAsync(int quantidade)
+    {
+        return Task.FromResult(Registros
+            .Select(c => (c.Id, Notas: Notas
+                .Where(n => !n.Arquivada && n.Categorias.Any(nc => nc.Id == c.Id))
+                .OrderByDescending(n => n.DataCriacao)
+                .Take(quantidade)
+                .Select(n => new ResumoNota(n.Id, n.Titulo, n.Descricao, n.Itens.FirstOrDefault()?.Texto))
+                .ToList()))
+            .Where(c => c.Notas.Count > 0)
+            .ToDictionary(c => c.Id, c => c.Notas));
+    }
 }

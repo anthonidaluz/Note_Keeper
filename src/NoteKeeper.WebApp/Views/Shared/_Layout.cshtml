@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* Marca a página como "com script" antes de desenhar: a caixa de criação já nasce fechada, sem piscar. *@
+    <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
     <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
