@@ -18,6 +18,11 @@ public class Categoria : EntidadeBase
     public DateTime DataCriacao { get; private set; }
 
     /// <summary>
+    /// Lugar da categoria na ordem arrastada pelo usuário (RF18): menor vem antes; no empate, o nome.
+    /// </summary>
+    public int Posicao { get; private set; }
+
+    /// <summary>
     /// Notas vinculadas (navegação do EF Core; o vínculo é definido pela nota).
     /// </summary>
     public List<Nota> Notas { get; private set; } = [];
@@ -30,6 +35,11 @@ public class Categoria : EntidadeBase
 
         DataCriacao = DateTime.Now;
     }
+
+    /// <summary>
+    /// Define o lugar da categoria na ordem manual (RF18).
+    /// </summary>
+    public void DefinirPosicao(int posicao) => Posicao = posicao;
 
     public void Atualizar(string? titulo, Cor cor)
     {

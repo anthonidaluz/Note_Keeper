@@ -115,6 +115,33 @@ public class ServicoNota(
     });
 
     /// <summary>
+    /// Salva a ordem personalizada depois de arrastar os cartões (RF18). <paramref name="ids"/> são as
+    /// notas do mural arrastado, na ordem nova; as demais notas mantêm o lugar (<see cref="OrdemManual"/>).
+    /// </summary>
+    public async Task<Resultado> ReordenarAsync(IReadOnlyList<Guid> ids)
+    {
+        List<Nota> atuais = (await repositorioNota.SelecionarTodosAsync())
+            .OrderBy(n => n.Posicao)
+            .ThenByDescending(n => n.DataCriacao)
+            .ToList();
+
+        List<Nota> reordenadas = OrdemManual.Reordenar(atuais, ids);
+
+        for (int i = 0; i < reordenadas.Count; i++)
+        {
+            if (reordenadas[i].Posicao != i)
+            {
+                reordenadas[i].DefinirPosicao(i);
+                repositorioNota.Editar(reordenadas[i]);
+            }
+        }
+
+        await unitOfWork.CommitAsync();
+
+        return Resultado.Ok();
+    }
+
+    /// <summary>
     /// Troca a cor do cartão da nota (RF15).
     /// </summary>
     public Task<Resultado> DefinirCorAsync(Guid id, Cor cor) => AlterarAsync(id, nota =>

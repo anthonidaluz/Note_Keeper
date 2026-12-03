@@ -258,6 +258,28 @@ public sealed class RepositorioNotaEmOrmTestes
     }
 
     [TestMethod]
+    public async Task Ordem_personalizada_deve_ser_persistida_e_traduzida_para_sql()
+    {
+        await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())
+        {
+            RepositorioNotaEmOrm repositorio = new(dbContext);
+            Dictionary<Guid, int> posicoes = new() { [mercado.Id] = 1, [relatorio.Id] = 2, [ideia.Id] = 3 };
+
+            foreach (Nota nota in await repositorio.SelecionarTodosAsync())
+            {
+                nota.DefinirPosicao(posicoes.GetValueOrDefault(nota.Id));
+                repositorio.Editar(nota);
+            }
+
+            await dbContext.CommitAsync();
+        }
+
+        List<Nota> resultado = await SelecionarAsync(new FiltroNotas { Ordenacao = OrdenacaoNotas.Personalizada });
+
+        CollectionAssert.AreEqual(Ids(viagem, mercado, relatorio, ideia), Ids(resultado));
+    }
+
+    [TestMethod]
     public async Task Fixacao_deve_ser_persistida()
     {
         await using (NoteKeeperDbContext dbContext = BancoDeTestes.CriarContexto())

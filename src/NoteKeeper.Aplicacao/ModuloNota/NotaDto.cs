@@ -27,7 +27,8 @@ public record NotaDto(
         nota.Cor,
         nota.Itens.OrderBy(i => i.Ordem).Select(ItemChecklistDto.De).ToList(),
         nota.Categorias
-            .OrderBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(c => c.Posicao)
+            .ThenBy(c => c.Titulo, StringComparer.CurrentCultureIgnoreCase)
             .Select(CategoriaDaNotaDto.De)
             .ToList(),
         nota.Fixada);

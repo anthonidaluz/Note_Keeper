@@ -48,6 +48,9 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Posicao")
+                        .HasColumnType("int");
+
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -83,6 +86,9 @@ namespace NoteKeeper.Infraestrutura.Orm.Migrations
 
                     b.Property<bool>("Fixada")
                         .HasColumnType("bit");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("int");
 
                     b.Property<int>("Prioridade")
                         .HasColumnType("int");

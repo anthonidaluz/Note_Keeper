@@ -6,7 +6,7 @@ Aplicação web para criar e organizar anotações por **prioridade**, no estilo
 - Categorias com nome e cor, numa tela própria que mostra as notas recentes de cada uma; a nota pode ter várias, e uma linha acima do mural filtra por categoria.
 - Listas de tarefas com caixas de seleção, marcáveis direto no cartão.
 - Cor do cartão, escolhida pelo ícone de paleta.
-- Ordenação por prioridade ou data.
+- Ordenação por prioridade, por data ou personalizada: notas e categorias se reorganizam arrastando os cartões.
 - Notas fixadas no topo do mural, pelo alfinete do cartão.
 - Arquivamento, com uma visão "Arquivadas" que tem a mesma ordenação.
 - Arquivar e excluir com "Desfazer", sem páginas de confirmação.

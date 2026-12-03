@@ -129,6 +129,18 @@ public class CategoriasController(ServicoCategoria servicoCategoria) : Controlle
     }
 
     /// <summary>
+    /// Salva a ordem das categorias depois de arrastar os cartões (RF18). Só existe com JavaScript.
+    /// </summary>
+    [HttpPost("reordenar")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reordenar([FromForm] List<Guid> ids)
+    {
+        Resultado resultado = await servicoCategoria.ReordenarAsync(ids);
+
+        return resultado.Sucesso ? NoContent() : BadRequest(string.Join(" ", resultado.Erros));
+    }
+
+    /// <summary>
     /// Confirmação da exclusão (RF03), com a quantidade de notas que perdem a categoria (RN07).
     /// </summary>
     [HttpGet("excluir/{id:guid}")]

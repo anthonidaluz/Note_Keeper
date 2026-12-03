@@ -192,6 +192,25 @@ public sealed class ServicoNotaTestes
     }
 
     [TestMethod]
+    public async Task Reordenar_deve_mover_so_as_notas_enviadas_e_numerar_todas()
+    {
+        Nota a = new("A", null, Prioridade.Baixa);
+        Nota b = new("B", null, Prioridade.Baixa);
+        Nota c = new("C", null, Prioridade.Baixa);
+        a.DefinirPosicao(0);
+        b.DefinirPosicao(1);
+        c.DefinirPosicao(2);
+        repositorioNota.Registros.AddRange([a, b, c]);
+
+        // O mural filtrado mostrava só A e C; o usuário pôs C antes de A.
+        Resultado resultado = await servico.ReordenarAsync([c.Id, a.Id]);
+
+        Assert.IsTrue(resultado.Sucesso);
+        CollectionAssert.AreEqual(new[] { 2, 1, 0 }, new[] { a.Posicao, b.Posicao, c.Posicao });
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
     public async Task Fixar_e_desafixar_devem_alterar_a_nota_e_salvar()
     {
         Nota nota = new("Reunião", null, Prioridade.Baixa);

@@ -124,6 +124,19 @@ public sealed class FiltroNotasTestes
         CollectionAssert.AreEqual(new[] { relatorio, viagem }, resultado);
     }
 
+    [TestMethod]
+    public void Ordem_personalizada_deve_seguir_a_posicao_e_por_as_novas_no_topo()
+    {
+        relatorio.DefinirPosicao(2);
+        mercado.DefinirPosicao(1);
+        ideia.DefinirPosicao(3);
+        // viagem nunca foi arrastada: posição 0, como toda nota nova.
+
+        List<Nota> resultado = Aplicar(new FiltroNotas { Ordenacao = OrdenacaoNotas.Personalizada });
+
+        CollectionAssert.AreEqual(new[] { viagem, mercado, relatorio, ideia }, resultado);
+    }
+
     private List<Nota> Aplicar(FiltroNotas filtro) => filtro.Aplicar(notas.AsQueryable()).ToList();
 
     private static Nota CriarNota(string titulo, string? descricao, Prioridade prioridade)

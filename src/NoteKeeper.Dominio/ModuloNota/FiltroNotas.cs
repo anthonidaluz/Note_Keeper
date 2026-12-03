@@ -50,6 +50,7 @@ public sealed record FiltroNotas
         {
             OrdenacaoNotas.MaisRecentes => notas.OrderByDescending(n => n.DataCriacao),
             OrdenacaoNotas.MaisAntigas => notas.OrderBy(n => n.DataCriacao),
+            OrdenacaoNotas.Personalizada => notas.OrderBy(n => n.Posicao).ThenByDescending(n => n.DataCriacao),
             _ => notas.OrderByDescending(n => n.Prioridade).ThenByDescending(n => n.DataCriacao)
         };
     }

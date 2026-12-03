@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 03/12/2026: usabilidade ("Desfazer", mural atualizado no lugar, notas fixadas com a migration `AdicionaNotaFixada`, linha de categorias, prévia no cartão de categoria); antes, categorias com cor e edição em modal.
+> Última atualização: 03/12/2026: arrastar cartões (ordem manual de notas e categorias, migration `AdicionaOrdemManual`); antes, usabilidade ("Desfazer", mural atualizado no lugar, notas fixadas com a migration `AdicionaNotaFixada`, linha de categorias, prévia no cartão de categoria); antes, categorias com cor e edição em modal.
 
 ---
 
@@ -37,6 +37,7 @@
 | `Cor` | `Cor` (enum) | Padrão `Padrao` (RF15) |
 | `Itens` | `IReadOnlyCollection<ItemChecklist>` | Até 50 itens; ordem em `ItemChecklist.Ordem` (RF16, RN10) |
 | `Arquivada` | `bool` | Padrão `false` (RN08) |
+| `Posicao` | `int` | Ordem "Personalizada" (RF18): menor vem antes; padrão `0`, e no empate a mais recente vem primeiro, então notas novas entram no topo. `DefinirPosicao` não muda `DataAtualizacao` |
 | `Fixada` | `bool` | Padrão `false`; `DefinirFixacao` recusa nota arquivada, e arquivar desafixa (RN12, RF17) |
 | `DataCriacao` | `DateTime` | Definida na criação, imutável (RN09) |
 | `DataAtualizacao` | `DateTime?` | Atualizada a cada edição (RN09) |
@@ -76,7 +77,7 @@ O valor numérico permite ordenar diretamente (Alta → Baixa).
 #### Enum `OrdenacaoNotas` e `FiltroNotas`
 
 ```csharp
-public enum OrdenacaoNotas { Prioridade = 0, MaisRecentes = 1, MaisAntigas = 2 }
+public enum OrdenacaoNotas { Prioridade = 0, MaisRecentes = 1, MaisAntigas = 2, Personalizada = 3 }
 ```
 
 `FiltroNotas` (record no domínio) reúne os critérios da listagem: `Arquivadas`, `CategoriaId` (RF10), `Busca` (título, descrição e itens da lista) e `Ordenacao`. O método `Aplicar(IQueryable<Nota>)` monta a consulta uma única vez:
@@ -93,6 +94,7 @@ Assim as regras de listagem (RF10, RF12, RF13) ficam num só lugar e são testad
 | `Id` | `Guid` | Gerado na criação |
 | `Titulo` | `string` | De 2 a 50 caracteres, sem espaços nas pontas (RN03); único sem diferenciar maiúsculas/minúsculas (RN04, verificado no `ServicoCategoria`) |
 | `Cor` | `Cor` (enum) | A mesma paleta das notas; padrão `Padrao` |
+| `Posicao` | `int` | Ordem arrastada (RF18); no empate, o nome. Categorias novas recebem a maior posição + 1 (entram no fim) |
 | `DataCriacao` | `DateTime` | Definida na criação |
 | `Notas` | `List<Nota>` | Navegação inversa da N:N; o vínculo é definido pela nota |
 
@@ -168,6 +170,7 @@ WebApp ──► Aplicacao ──► Dominio
 | Confirmar exclusão de nota | `/notas/excluir/{id}` |
 | Arquivar / desarquivar (POST) | `/notas/arquivar/{id}`, `/notas/desarquivar/{id}` |
 | Fixar / desafixar (POST) | `/notas/fixar/{id}`, `/notas/desafixar/{id}` |
+| Reordenar (POST, só com JavaScript) | `/notas/reordenar`, `/categorias/reordenar` (campo `ids` repetido, na ordem nova; `204`) |
 | Trocar a cor (POST) | `/notas/cor/{id}` |
 | Marcar / desmarcar item (POST) | `/notas/alternar-item/{id}/{itemId}` |
 | Página de erro | `/erro` (exceção não tratada) e `/erro/{codigo}` (re-execução de 404, 400, 405...) |
@@ -182,6 +185,7 @@ WebApp ──► Aplicacao ──► Dominio
 - Mural atualizado no lugar: `_Listagem` e `Categorias/Index` marcam o trecho trocável com `data-mural` (linha de categorias, quantidade, seções e cartões; a caixa de criação fica fora). Depois de salvar no modal, fixar, arquivar ou excluir, `atualizarMural()` pede a mesma URL em segundo plano, troca só esse trecho, reaplica a alvenaria e a ordenação automática, e copia a classe da página (`somente-criar`). Se falhar, recarrega a página.
 - "Desfazer" (RN06, RN07, RF13): arquivar/desarquivar (`form[data-desfazer]` no cartão) e excluir (`a[data-excluir]` no modal e no cartão de categoria) escondem o cartão (`hidden`, pelo `data-id`) e mostram um aviso com "Desfazer" por 6 s. Só ao fim do tempo, ao fechar o aviso, numa nova ação ou ao sair da página (`pagehide`, com `fetch` `keepalive`) o `POST` vai ao servidor, com o token antifalsificação do formulário da página e `X-Requested-With: fetch`; o controller responde `204` sem `TempData`. Se o envio falhar, o cartão volta e aparece um aviso de erro. Sem o cartão na página (detalhes) ou sem JavaScript, valem a página de confirmação e o aviso do servidor.
 - Fixar (RF17): `POST /notas/fixar/{id}` e `/notas/desafixar/{id}` pelo alfinete de `_Cartao` (`data-acao-rapida="fixar"`); o mural é atualizado em seguida. `_Listagem` separa as notas com `Fixada` na seção "Fixadas" e as demais em "Outras", mantendo a ordenação do filtro em cada uma; em "Arquivadas" não há alfinete.
+- Arrastar (RF18): os murais ordenáveis têm `data-ordenavel` (a URL de reordenar) e `data-personalizada`. No `site.js`, o mouse começa a arrastar depois de 6px; o toque, depois de segurar 350 ms parado (mover antes disso rola a página). Um clone do cartão (`.cartao-fantasma`, `position: fixed`) segue o ponteiro, o cartão original fica como marcador (`.arrastando`) e muda de lugar no DOM ao passar sobre outro cartão do mesmo mural, com animação FLIP de 160 ms e uma pausa de 170 ms entre trocas. Ao soltar, se a ordem mudou, os ids do mural vão para o servidor; fora da ordem "Personalizada", a URL passa a `ordenacao=Personalizada` e o mural é atualizado. O clique de soltar não abre o modal. Teclado: Alt+←/↑ e Alt+→/↓ movem o cartão focado. `OrdemManual.Reordenar` (domínio) troca os cartões enviados só entre as posições que eles já ocupavam, e os serviços renumeram todos de 0 a N-1; assim, murais filtrados e as seções "Fixadas"/"Outras" não bagunçam o resto.
 - Sem piscar ao carregar: um `<script>` no `<head>` põe a classe `js` no `<html>`, e o CSS já desenha a caixa de criação fechada até o `site.js` marcá-la (`data-com-script`).
 - Avisos: criar e editar não gravam `TempData` (RN13). O aviso com "Desfazer" é criado pelo `site.js` no mesmo contêiner `.notificacoes` dos avisos do servidor.
 - Editor da lista (`_EditorLista`, no formulário e na caixa de criação): campos `Itens[i].Id`, `Itens[i].Texto` e `Itens[i].Concluido`; o JavaScript refaz os índices a cada mudança. A última linha fica sempre vazia; escrever nela cria o item. Sem JavaScript, dá para incluir um item por vez.

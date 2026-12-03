@@ -23,6 +23,9 @@ public class MapeadorCategoriaEmOrm : IEntityTypeConfiguration<Categoria>
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(c => c.Posicao)
+            .IsRequired();
+
         builder.Property(c => c.DataCriacao)
             .IsRequired();
 

@@ -139,6 +139,34 @@ public sealed class ServicoCategoriaTestes
     }
 
     [TestMethod]
+    public async Task Cadastrar_deve_por_a_categoria_nova_no_fim_da_ordem()
+    {
+        Categoria existente = new("Zebra");
+        existente.DefinirPosicao(5);
+        repositorio.Registros.Add(existente);
+
+        await servico.CadastrarAsync(new DadosCategoriaDto("Abacate", Cor.Padrao));
+
+        Assert.AreEqual(6, repositorio.Registros.Single(c => c.Titulo == "Abacate").Posicao);
+    }
+
+    [TestMethod]
+    public async Task Reordenar_deve_definir_a_ordem_da_listagem()
+    {
+        Categoria casa = new("Casa");
+        Categoria estudos = new("Estudos");
+        Categoria trabalho = new("Trabalho");
+        repositorio.Registros.AddRange([casa, estudos, trabalho]);
+
+        Resultado resultado = await servico.ReordenarAsync([trabalho.Id, casa.Id, estudos.Id]);
+        List<CategoriaDto> categorias = (await servico.SelecionarTodosAsync()).Valor!;
+
+        Assert.IsTrue(resultado.Sucesso);
+        CollectionAssert.AreEqual(new[] { "Trabalho", "Casa", "Estudos" }, categorias.Select(c => c.Titulo).ToArray());
+        Assert.AreEqual(1, unitOfWork.Commits);
+    }
+
+    [TestMethod]
     public async Task SelecionarTodos_deve_trazer_as_notas_ativas_mais_recentes_de_cada_categoria()
     {
         Categoria trabalho = new("Trabalho");

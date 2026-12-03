@@ -289,6 +289,258 @@
         acaoComDesfazer({ id, url: formulario.action, corpo: new FormData(formulario), texto: formulario.dataset.desfazer });
     });
 
+    // Arrastar cartões (RF18). Mouse: segurar e mover mais de 6px. Toque: segurar ~350 ms e então mover
+    // (um toque rápido continua abrindo o cartão, e deslizar continua rolando a página). Um "fantasma" do
+    // cartão segue o ponteiro, e o lugar dele no mural acompanha. Ao soltar, a ordem do mural vai ao
+    // servidor; nas notas, fora da ordem "Personalizada", a página passa para ela. Teclado: Alt+setas.
+    const reduzirMovimento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const idsDoQuadro = quadro => [...quadro.querySelectorAll(':scope > .cartao[data-id]')].map(cartao => cartao.dataset.id);
+    let arraste = null;
+    let ignorarClique = false;
+
+    // Os outros cartões deslizam até o lugar novo (FLIP), em vez de saltar.
+    const animarTroca = (quadro, mover) => {
+        const cartoes = [...quadro.querySelectorAll(':scope > .cartao')];
+        const antes = new Map(cartoes.map(cartao => [cartao, cartao.getBoundingClientRect()]));
+        mover();
+
+        if (reduzirMovimento()) {
+            return;
+        }
+
+        cartoes.forEach(cartao => {
+            const anterior = antes.get(cartao);
+            const atual = cartao.getBoundingClientRect();
+            const dx = anterior.left - atual.left;
+            const dy = anterior.top - atual.top;
+
+            if (dx || dy) {
+                cartao.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 160, easing: 'ease-out' });
+            }
+        });
+    };
+
+    const salvarOrdem = async quadro => {
+        const corpo = new FormData();
+        corpo.append('__RequestVerificationToken', tokenAntifalsificacao() ?? '');
+        idsDoQuadro(quadro).forEach(id => corpo.append('ids', id));
+
+        try {
+            const resposta = await fetch(quadro.dataset.ordenavel, { method: 'POST', body: corpo, headers: { 'X-Requested-With': 'fetch' } });
+
+            if (!resposta.ok) {
+                throw new Error(resposta.statusText);
+            }
+
+            // A ordem que se vê virou a "Personalizada": a página passa a mostrá-la (e o seletor a marca).
+            if (quadro.dataset.personalizada !== 'true') {
+                const url = new URL(location.href);
+                url.searchParams.set('ordenacao', 'Personalizada');
+                history.replaceState(history.state, '', url);
+                await atualizarMural();
+            }
+        } catch {
+            mostrarAviso('Não foi possível salvar a nova ordem.', { erro: true });
+            await atualizarMural();
+        }
+    };
+
+    const iniciarArraste = () => {
+        const { cartao } = arraste;
+        const caixa = cartao.getBoundingClientRect();
+        const fantasma = cartao.cloneNode(true);
+
+        fantasma.classList.add('cartao-fantasma');
+        fantasma.removeAttribute('data-id');
+        fantasma.setAttribute('aria-hidden', 'true');
+        fantasma.inert = true;
+        fantasma.querySelectorAll('[id]').forEach(elemento => elemento.removeAttribute('id'));
+        Object.assign(fantasma.style, { left: `${caixa.left}px`, top: `${caixa.top}px`, width: `${caixa.width}px`, height: `${caixa.height}px` });
+        document.body.append(fantasma);
+
+        Object.assign(arraste, { fantasma, ativo: true });
+        cartao.classList.add('arrastando');
+        document.documentElement.classList.add('arrastando-cartao');
+
+        try {
+            cartao.setPointerCapture(arraste.ponteiro);
+        } catch {
+            // O ponteiro já foi solto: o pointerup encerra o arraste.
+        }
+    };
+
+    const encerrarArraste = () => {
+        if (!arraste) {
+            return;
+        }
+
+        const { ativo, cartao, quadro, fantasma, timer, retomada, ordemInicial } = arraste;
+        clearTimeout(timer);
+        clearTimeout(retomada);
+        arraste = null;
+
+        if (!ativo) {
+            return;
+        }
+
+        // O clique que vem logo depois de soltar não abre a edição.
+        ignorarClique = true;
+        setTimeout(() => ignorarClique = false, 0);
+        document.documentElement.classList.remove('arrastando-cartao');
+
+        const terminar = () => {
+            fantasma.remove();
+            cartao.classList.remove('arrastando');
+        };
+
+        if (reduzirMovimento()) {
+            terminar();
+        } else {
+            // O fantasma pousa no lugar novo do cartão.
+            const destino = cartao.getBoundingClientRect();
+            fantasma.style.transition = 'transform 0.14s ease-out';
+            fantasma.style.transform = `translate(${destino.left - parseFloat(fantasma.style.left)}px, ${destino.top - parseFloat(fantasma.style.top)}px)`;
+            setTimeout(terminar, 140);
+        }
+
+        if (idsDoQuadro(quadro).join() !== ordemInicial.join()) {
+            salvarOrdem(quadro);
+        }
+    };
+
+    // O cartão sob o ponteiro cede o lugar. Depois de uma troca, espera os cartões assentarem antes da
+    // próxima (evita vaivém) e, se o ponteiro parou nesse meio-tempo, tenta de novo ao fim da espera.
+    const tentarTroca = () => {
+        if (!arraste?.ativo || !arraste.ultimo) {
+            return;
+        }
+
+        const espera = arraste.pausa - performance.now();
+
+        if (espera > 0) {
+            clearTimeout(arraste.retomada);
+            arraste.retomada = setTimeout(tentarTroca, espera);
+            return;
+        }
+
+        const alvo = document.elementFromPoint(arraste.ultimo.x, arraste.ultimo.y)?.closest('.cartao[data-id]');
+
+        if (!alvo || alvo === arraste.cartao || alvo.parentElement !== arraste.quadro) {
+            return;
+        }
+
+        const irmaos = [...arraste.quadro.children];
+        const depois = irmaos.indexOf(alvo) > irmaos.indexOf(arraste.cartao);
+        animarTroca(arraste.quadro, () => alvo[depois ? 'after' : 'before'](arraste.cartao));
+        arraste.pausa = performance.now() + 170;
+    };
+
+    // Ponto de partida: o cartão, fora dos botões, campos e links próprios (etiquetas, contagem).
+    const cartaoArrastavel = alvo => alvo.closest?.('[data-ordenavel] > .cartao[data-id]')
+        && !alvo.closest('button, input, select, textarea, label, summary, .paleta, a:not([data-abrir-edicao])')
+        ? alvo.closest('.cartao')
+        : null;
+
+    document.addEventListener('pointerdown', evento => {
+        const cartao = !arraste && evento.isPrimary && evento.button === 0 ? cartaoArrastavel(evento.target) : null;
+
+        if (!cartao) {
+            return;
+        }
+
+        arraste = {
+            cartao,
+            quadro: cartao.parentElement,
+            ponteiro: evento.pointerId,
+            x: evento.clientX,
+            y: evento.clientY,
+            toque: evento.pointerType !== 'mouse',
+            ativo: false,
+            pausa: 0,
+            ordemInicial: idsDoQuadro(cartao.parentElement)
+        };
+
+        if (arraste.toque) {
+            arraste.timer = setTimeout(iniciarArraste, 350);
+        }
+    });
+
+    document.addEventListener('pointermove', evento => {
+        if (!arraste || evento.pointerId !== arraste.ponteiro) {
+            return;
+        }
+
+        if (!arraste.ativo) {
+            const distancia = Math.hypot(evento.clientX - arraste.x, evento.clientY - arraste.y);
+
+            // No toque, mover antes de segurar o tempo todo é rolar a página.
+            if (arraste.toque) {
+                if (distancia > 8) {
+                    clearTimeout(arraste.timer);
+                    arraste = null;
+                }
+
+                return;
+            }
+
+            if (distancia < 6) {
+                return;
+            }
+
+            iniciarArraste();
+        }
+
+        evento.preventDefault();
+        arraste.fantasma.style.transform = `translate(${evento.clientX - arraste.x}px, ${evento.clientY - arraste.y}px)`;
+
+        // Perto da borda da janela, a página rola.
+        if (evento.clientY < 60) {
+            scrollBy(0, -12);
+        } else if (evento.clientY > innerHeight - 60) {
+            scrollBy(0, 12);
+        }
+
+        arraste.ultimo = { x: evento.clientX, y: evento.clientY };
+        tentarTroca();
+    }, { passive: false });
+
+    document.addEventListener('pointerup', evento => evento.pointerId === arraste?.ponteiro && encerrarArraste());
+    document.addEventListener('pointercancel', evento => evento.pointerId === arraste?.ponteiro && encerrarArraste());
+
+    // Durante o arraste: a página não rola pelo toque, o menu do toque longo não abre, e o clique de
+    // soltar não abre a edição. Links dos cartões não são arrastados pelo navegador.
+    document.addEventListener('touchmove', evento => arraste?.ativo && evento.preventDefault(), { passive: false });
+    document.addEventListener('contextmenu', evento => arraste && evento.target.closest?.('[data-ordenavel]') && evento.preventDefault());
+    document.addEventListener('dragstart', evento => evento.target.closest?.('[data-ordenavel]') && evento.preventDefault());
+    document.addEventListener('click', evento => {
+        if (ignorarClique) {
+            evento.preventDefault();
+            evento.stopPropagation();
+        }
+    }, true);
+
+    // Teclado: com o cartão focado, Alt+← / Alt+↑ o levam uma casa para trás, Alt+→ / Alt+↓ para a frente.
+    document.addEventListener('keydown', evento => {
+        const setas = { ArrowLeft: true, ArrowUp: true, ArrowRight: false, ArrowDown: false };
+        const cartao = evento.altKey && evento.key in setas ? evento.target.closest?.('[data-ordenavel] > .cartao[data-id]') : null;
+
+        if (!cartao) {
+            return;
+        }
+
+        const paraTras = setas[evento.key];
+        const vizinho = paraTras ? cartao.previousElementSibling : cartao.nextElementSibling;
+        evento.preventDefault();
+
+        if (!vizinho) {
+            return;
+        }
+
+        animarTroca(cartao.parentElement, () => vizinho[paraTras ? 'before' : 'after'](cartao));
+        evento.target.focus({ preventScroll: true });
+        salvarOrdem(cartao.parentElement);
+    });
+
     // Caixa "Criar uma nota…": fechada mostra só o título; abre ao clicar ou focar.
     document.querySelectorAll('[data-captura]').forEach(caixa => {
         const titulo = caixa.querySelector('.captura-titulo');

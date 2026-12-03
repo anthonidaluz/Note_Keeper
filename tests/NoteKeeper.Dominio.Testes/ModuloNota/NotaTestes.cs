@@ -126,6 +126,17 @@ public sealed class NotaTestes
     }
 
     [TestMethod]
+    public void Definir_posicao_nao_deve_contar_como_atualizacao()
+    {
+        Nota nota = new("Reunião", null, Prioridade.Baixa);
+
+        nota.DefinirPosicao(4);
+
+        Assert.AreEqual(4, nota.Posicao);
+        Assert.IsNull(nota.DataAtualizacao);
+    }
+
+    [TestMethod]
     public void Deve_iniciar_nao_fixada()
     {
         Nota nota = new("Reunião", null, Prioridade.Baixa);

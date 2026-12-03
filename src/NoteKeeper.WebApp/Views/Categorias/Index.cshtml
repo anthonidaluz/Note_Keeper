@@ -2,7 +2,7 @@
 
 @*
     Mural de categorias (RF04), na mesma linguagem do mural de notas: a caixa "Criar uma categoria…" no
-    topo e as categorias em cartões, na cor de cada uma, em ordem alfabética. Clicar no cartão abre a
+    topo e as categorias em cartões, na cor de cada uma, na ordem arrastada (RF18; no empate, pelo nome). Clicar no cartão abre a
     edição em modal; o cartão mostra as notas mais recentes da categoria, e "N notas" leva a todas elas.
     Sem categorias: só a caixa, no centro. O trecho data-mural é recarregado pelo site.js após salvar ou excluir.
 *@
@@ -47,7 +47,7 @@
             <p class="filtro-atual"><span>@textoQuantidade</span></p>
         </div>
 
-        <ul class="quadro quadro-categorias" data-alvenaria>
+        <ul class="quadro quadro-categorias" data-alvenaria data-ordenavel="@Url.Action("Reordenar", "Categorias")" data-personalizada="true">
             @foreach (CategoriaDto categoria in Model)
             {
                 string notas = categoria.QuantidadeNotas == 1 ? "1 nota" : $"{categoria.QuantidadeNotas} notas";
