@@ -138,9 +138,12 @@
             titulo.blur();
         });
 
-        // Sair da caixa pelo teclado também a fecha, se nada foi escrito.
+        // Sair da caixa pelo teclado também a fecha, se nada foi escrito. Clicar num rótulo da caixa (como
+        // a prioridade) manda o foco para o <main>, que contém a caixa: isso não conta como sair dela.
         caixa.addEventListener('focusout', evento => {
-            if (!caixa.contains(evento.relatedTarget) && evento.relatedTarget && vazia()) {
+            const destino = evento.relatedTarget;
+
+            if (destino && !caixa.contains(destino) && !destino.contains(caixa) && vazia()) {
                 caixa.classList.add('recolhida');
             }
         });

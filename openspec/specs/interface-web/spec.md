@@ -34,11 +34,15 @@ Todas as páginas SHALL exibir no topo um header numa única linha horizontal, c
 - **THEN** Notas, Categorias e Arquivadas aparecem como ícones com rótulo acessível e nada rola na horizontal
 
 ### Requirement: Caixa de criação central no mural
-A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "Criar uma nota…", que mostra só o título enquanto fechada e se abre ao clicar ou focar, revelando descrição e prioridade por cor. Sem JavaScript, a caixa MUST ficar sempre aberta. A nota MUST poder ser salva só com título ou só com descrição.
+A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "Criar uma nota…", que mostra só o título enquanto fechada e se abre ao clicar ou focar. Aberta, a caixa MUST mostrar primeiro, acima do título, a escolha de prioridade por cor, para que ela possa ser escolhida antes de escrever, e depois a descrição. Clicar na prioridade com a caixa ainda vazia MUST NOT fechá-la. Sem JavaScript, a caixa MUST ficar sempre aberta. A nota MUST poder ser salva só com título ou só com descrição.
 
 #### Scenario: Abrir a caixa
 - **WHEN** o usuário clica em "Criar uma nota…"
-- **THEN** a caixa se expande mostrando descrição, prioridade e os botões "Fechar" e "Salvar nota"
+- **THEN** a caixa se expande mostrando a prioridade no topo, acima do título, e depois a descrição e os botões "Fechar" e "Salvar nota"
+
+#### Scenario: Escolher a prioridade antes de escrever
+- **WHEN** o usuário abre a caixa, clica em "Alta" e só então escreve o título e salva
+- **THEN** a caixa continua aberta depois do clique, e a nota é criada com prioridade Alta
 
 #### Scenario: Salvar pela caixa
 - **WHEN** o usuário preenche o título e pressiona Enter ou clica em "Salvar nota"
