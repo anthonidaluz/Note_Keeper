@@ -1,4 +1,4 @@
-# Proposta
+# Proposta: acabamento final
 
 ## Por quê
 
@@ -29,9 +29,9 @@ Nenhuma.
 
 Nenhuma: é uma renomeação técnica, sem mudança de comportamento.
 
-## Refinamento visual e de uso (mesma branch)
+## Refinamento visual e de uso
 
-A pedido do usuário, o acabamento visual e alguns ajustes de uso entraram nesta mesma mudança, sem abrir outra:
+Última feature do projeto: junto com a renomeação, o acabamento visual e alguns ajustes de uso:
 
 - **Cores dos cartões** em tons escuros pouco saturados, de luminosidade parecida; a marquinha da categoria usa a versão viva da cor (`--cor-ponto`).
 - **Mural** com a largura das colunas ocupadas e centralizado, alinhado à linha de categorias, à quantidade e à ordenação.

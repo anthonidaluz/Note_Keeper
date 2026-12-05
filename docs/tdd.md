@@ -230,7 +230,7 @@ Pós-MVP:
 
 - edição da nota em modal (branch `feature/edicao-em-modal`, change OpenSpec `edicao-em-modal`);
 - categorias de volta, com cor e tela no estilo da de Notas (branch `feature/categorias`, change OpenSpec `categorias`);
-- renomeação técnica para RechKeeper: solução `RechKeeper.slnx`, projetos e namespaces `RechKeeper.*`, `RechKeeperDbContext`; o banco continua `NoteKeeperDb` para preservar os dados, e as migrations não mudam de identificador, então nada é reaplicado ; na mesma branch, o refinamento visual e de uso (cores mais suaves, mural centralizado, header em abas, textos unificados, atalho N, progresso da lista, "Adicionar lista" no modal) (branch `feature/renomear-rechkeeper`, change OpenSpec `renomear-rechkeeper`).
+- acabamento final, a última feature do projeto: renomeação técnica para RechKeeper (solução `RechKeeper.slnx`, projetos e namespaces `RechKeeper.*`, `RechKeeperDbContext`; o banco continua `NoteKeeperDb` para preservar os dados, e as migrations não mudam de identificador, então nada é reaplicado), e o refinamento visual e de uso (cores mais suaves, mural centralizado, header em abas, textos unificados, atalho N, progresso da lista, "Adicionar lista" no modal) (branch `feature/acabamento-final`, change OpenSpec `acabamento-final`).
 
 Próximo: autenticação com ASP.NET Identity.
 

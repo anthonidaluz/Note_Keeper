@@ -139,7 +139,7 @@ Cores da prioridade: **Alta** → vermelho, **Média** → azul, **Baixa** → v
 | **Categorias** | Tela de Categorias no estilo da de Notas (RF01–RF04), categorias com cor, etiquetas nos cartões e filtro por categoria (RF10); migration `AdicionaCategoriasComCor` | ✅ Concluída |
 | **Usabilidade** | "Desfazer" no lugar da confirmação (RN06, RN07), mural atualizado sem recarregar (RF06), menos avisos (RN13), linha de categorias (RF10), notas fixadas (RF17), prévia no cartão de categoria (RF04) e ajustes visuais; migration `AdicionaNotaFixada` | ✅ Concluída |
 | **Arrastar cartões** | Notas e categorias reordenadas arrastando (RF18), ordenação "Personalizada" (RF12); migration `AdicionaOrdemManual` | ✅ Concluída |
-| **Renomeação e refinamento** | Solução, projetos e namespaces com o nome RechKeeper (o banco mantém o nome `NoteKeeperDb` e as notas cadastradas); cores de cartão mais suaves, mural centralizado, header em abas, textos unificados, atalho N para criar nota (RF05), progresso da lista no cartão (RF16) e "Adicionar lista" no modal | ✅ Concluída |
+| **Acabamento final** | Solução, projetos e namespaces com o nome RechKeeper (o banco mantém o nome `NoteKeeperDb` e as notas cadastradas); cores de cartão mais suaves, mural centralizado, header em abas, textos unificados, atalho N para criar nota (RF05), progresso da lista no cartão (RF16) e "Adicionar lista" no modal | ✅ Concluída |
 
 ### Ideias futuras (pós-MVP)
 
