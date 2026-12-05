@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RechKeeper.Aplicacao/RechKeeper.Aplicacao.csproj" />
+    <Project Path="src/RechKeeper.Dominio/RechKeeper.Dominio.csproj" />
+    <Project Path="src/RechKeeper.Infraestrutura/RechKeeper.Infraestrutura.csproj" />
+    <Project Path="src/RechKeeper.WebApp/RechKeeper.WebApp.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RechKeeper.Aplicacao.Testes/RechKeeper.Aplicacao.Testes.csproj" />
+    <Project Path="tests/RechKeeper.Dominio.Testes/RechKeeper.Dominio.Testes.csproj" />
+    <Project Path="tests/RechKeeper.Infraestrutura.Testes/RechKeeper.Infraestrutura.Testes.csproj" />
+  </Folder>
+</Solution>

@@ -2,7 +2,7 @@
 
 > Documento vivo. Registra as decisões técnicas e o desenho da solução.
 > Requisitos de produto, regras de negócio (RNxx) e funcionalidades (RFxx) ficam em [prd.md](prd.md).
-> Última atualização: 03/12/2026: arrastar cartões (ordem manual de notas e categorias, migration `AdicionaOrdemManual`); antes, usabilidade ("Desfazer", mural atualizado no lugar, notas fixadas com a migration `AdicionaNotaFixada`, linha de categorias, prévia no cartão de categoria); antes, categorias com cor e edição em modal.
+> Última atualização: 05/12/2026: solução, projetos, namespaces e `DbContext` renomeados de NoteKeeper para RechKeeper (o banco `NoteKeeperDb` mantém o nome); antes, 03/12/2026: arrastar cartões (ordem manual de notas e categorias, migration `AdicionaOrdemManual`); antes, usabilidade ("Desfazer", mural atualizado no lugar, notas fixadas com a migration `AdicionaNotaFixada`, linha de categorias, prévia no cartão de categoria); antes, categorias com cor e edição em modal.
 
 ---
 
@@ -105,16 +105,16 @@ As categorias existiram no MVP, saíram na entrega final (migration `RemoveCateg
 ## 3. Estrutura da solução (Clean Architecture)
 
 ```
-NoteKeeper.slnx
+RechKeeper.slnx
 src/
-├── NoteKeeper.Dominio/            # Entidades, enum Prioridade, interfaces de repositório, regras de negócio
-├── NoteKeeper.Aplicacao/          # Serviços / casos de uso, DTOs, validações
-├── NoteKeeper.Infraestrutura/     # EF Core: DbContext, mapeamentos, migrations, repositórios
-└── NoteKeeper.WebApp/             # ASP.NET Core MVC: Controllers, ViewModels, Views, DI
+├── RechKeeper.Dominio/            # Entidades, enum Prioridade, interfaces de repositório, regras de negócio
+├── RechKeeper.Aplicacao/          # Serviços / casos de uso, DTOs, validações
+├── RechKeeper.Infraestrutura/     # EF Core: DbContext, mapeamentos, migrations, repositórios
+└── RechKeeper.WebApp/             # ASP.NET Core MVC: Controllers, ViewModels, Views, DI
 tests/
-├── NoteKeeper.Dominio.Testes/          # MSTest
-├── NoteKeeper.Aplicacao.Testes/        # MSTest (repositórios simulados)
-└── NoteKeeper.Infraestrutura.Testes/   # MSTest (integração com SQL Server real)
+├── RechKeeper.Dominio.Testes/          # MSTest
+├── RechKeeper.Aplicacao.Testes/        # MSTest (repositórios simulados)
+└── RechKeeper.Infraestrutura.Testes/   # MSTest (integração com SQL Server real)
 ```
 
 **Dependências entre camadas:**
@@ -135,7 +135,7 @@ WebApp ──► Aplicacao ──► Dominio
 
 ## 4. Persistência
 
-- `NoteKeeperDbContext` com `DbSet<Nota>` e `DbSet<Categoria>`.
+- `RechKeeperDbContext` com `DbSet<Nota>` e `DbSet<Categoria>`.
 - Configurações com `IEntityTypeConfiguration<T>`:
   - `Titulo` com `HasMaxLength` e `IsRequired` (texto vazio quando não há título).
   - `Prioridade` e `Cor` guardadas como `int`.
@@ -205,7 +205,7 @@ O visual usa tokens em `wwwroot/css/site.css`, em tema escuro: fundo `#1e1f22`, 
 
 - **Domínio:** validações (título ou descrição, tamanhos, prioridade; nome e cor da categoria); arquivamento; fixação (só nota ativa; arquivar desafixa); categorias da nota sem repetir; `FiltroNotas` em memória, inclusive por categoria.
 - **Aplicação:** cadastro, edição, exclusão, arquivamento, busca e ordenação com repositórios simulados; `ServicoCategoria` (nome único sem diferenciar maiúsculas, cor, contagem só de notas ativas, notas recentes), fixar/desafixar e categorias escolhidas na nota.
-- **Infraestrutura (integração):** cada execução cria um banco `NoteKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata) e as categorias (nome único, contagem, notas recentes, filtro em SQL, troca de vínculos e exclusão da categoria mantendo as notas) e a fixação. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `NOTEKEEPER_TESTES_SQLSERVER`.
+- **Infraestrutura (integração):** cada execução cria um banco `RechKeeperTestes_{guid}` no LocalDB aplicando as migrations reais e o apaga no final. Cobre a tradução do `FiltroNotas` para SQL, a edição, a exclusão, a nota só com descrição, a cor e os itens da lista (inclusão, alteração, remoção, busca e exclusão em cascata) e as categorias (nome único, contagem, notas recentes, filtro em SQL, troca de vínculos e exclusão da categoria mantendo as notas) e a fixação. Os testes rodam sem paralelismo e são marcados com `[TestCategory("Integracao")]`; outro servidor pode ser usado pela variável `RECHKEEPER_TESTES_SQLSERVER`.
 
 ---
 
@@ -225,10 +225,11 @@ Todas as fases estão concluídas. Cada fase foi desenvolvida numa branch `featu
 Pós-MVP:
 
 - OpenSpec para desenvolvimento orientado a especificações (branch `feature/openspec-setup`);
-- interface estilo Google Keep em tema escuro, com header numa linha no lugar da barra lateral, nota só com descrição, cores novas de prioridade e remoção das categorias (branch `feature/entrega-final`, change OpenSpec `entrega-final`), a entrega final do projeto, que também renomeia a aplicação para RechKeeper (os nomes técnicos, como a solução `NoteKeeper.slnx`, os namespaces e o banco `NoteKeeperDb`, continuam).
+- interface estilo Google Keep em tema escuro, com header numa linha no lugar da barra lateral, nota só com descrição, cores novas de prioridade e remoção das categorias (branch `feature/entrega-final`, change OpenSpec `entrega-final`), a entrega final do projeto, que também renomeia a aplicação para RechKeeper (os nomes técnicos, como a solução `NoteKeeper.slnx`, os namespaces e o banco `NoteKeeperDb`, continuaram até a renomeação técnica de 05/12/2026).
 
 - edição da nota em modal (branch `feature/edicao-em-modal`, change OpenSpec `edicao-em-modal`);
-- categorias de volta, com cor e tela no estilo da de Notas (branch `feature/categorias`, change OpenSpec `categorias`).
+- categorias de volta, com cor e tela no estilo da de Notas (branch `feature/categorias`, change OpenSpec `categorias`);
+- renomeação técnica para RechKeeper: solução `RechKeeper.slnx`, projetos e namespaces `RechKeeper.*`, `RechKeeperDbContext`; o banco continua `NoteKeeperDb` para preservar os dados, e as migrations não mudam de identificador, então nada é reaplicado (branch `feature/renomear-rechkeeper`, change OpenSpec `renomear-rechkeeper`).
 
 Próximo: autenticação com ASP.NET Identity.
 
