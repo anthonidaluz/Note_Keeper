@@ -30,12 +30,12 @@ Os requisitos estão em [docs/prd.md](docs/prd.md) e as decisões técnicas em [
 ## Como executar
 
 ```bash
-dotnet run --project src/NoteKeeper.WebApp --launch-profile http
+dotnet run --project src/RechKeeper.WebApp --launch-profile http
 ```
 
-Acesse **http://localhost:5218**. Em Development as migrations são aplicadas automaticamente na inicialização e o banco `NoteKeeperDb` é criado no LocalDB.
+Acesse **http://localhost:5218**. Em Development as migrations são aplicadas automaticamente na inicialização e o banco `NoteKeeperDb` é criado no LocalDB (o banco manteve o nome anterior ao RechKeeper para preservar as notas já cadastradas).
 
-A connection string fica em `src/NoteKeeper.WebApp/appsettings.Development.json` (chave `ConnectionStrings:SqlServer`). Para usar outro servidor, altere essa chave ou use User Secrets.
+A connection string fica em `src/RechKeeper.WebApp/appsettings.json` (chave `ConnectionStrings:SqlServer`). Para usar outro servidor, altere essa chave ou use User Secrets.
 
 ## Testes
 
@@ -45,37 +45,37 @@ dotnet test
 
 | Projeto | Tipo | Observação |
 |---|---|---|
-| `NoteKeeper.Dominio.Testes` | Unitário | Entidades (nota e categoria), validações e `FiltroNotas` em memória |
-| `NoteKeeper.Aplicacao.Testes` | Unitário | Serviços com repositórios simulados |
-| `NoteKeeper.Infraestrutura.Testes` | Integração | Repositórios contra SQL Server real |
+| `RechKeeper.Dominio.Testes` | Unitário | Entidades (nota e categoria), validações e `FiltroNotas` em memória |
+| `RechKeeper.Aplicacao.Testes` | Unitário | Serviços com repositórios simulados |
+| `RechKeeper.Infraestrutura.Testes` | Integração | Repositórios contra SQL Server real |
 
-Os testes de integração criam um banco temporário `NoteKeeperTestes_{guid}` no LocalDB e o apagam no final. Para rodar só os unitários:
+Os testes de integração criam um banco temporário `RechKeeperTestes_{guid}` no LocalDB e o apagam no final. Para rodar só os unitários:
 
 ```bash
 dotnet test --filter "TestCategory!=Integracao"
 ```
 
-Para usar outro servidor nos testes de integração, defina `NOTEKEEPER_TESTES_SQLSERVER` com uma connection string **sem** o nome do banco, por exemplo `Server=localhost;User Id=sa;Password=...;TrustServerCertificate=True`.
+Para usar outro servidor nos testes de integração, defina `RECHKEEPER_TESTES_SQLSERVER` com uma connection string **sem** o nome do banco, por exemplo `Server=localhost;User Id=sa;Password=...;TrustServerCertificate=True`.
 
 ## Estrutura
 
 ```
 src/
-├── NoteKeeper.Dominio/          # Entidades (Nota, Categoria), enums, FiltroNotas, interfaces de repositório
-├── NoteKeeper.Aplicacao/        # Serviços (casos de uso), DTOs, Resultado
-├── NoteKeeper.Infraestrutura/   # EF Core: DbContext, mapeamentos, migrations, repositórios
-└── NoteKeeper.WebApp/           # Controllers, ViewModels, Views, DI
+├── RechKeeper.Dominio/          # Entidades (Nota, Categoria), enums, FiltroNotas, interfaces de repositório
+├── RechKeeper.Aplicacao/        # Serviços (casos de uso), DTOs, Resultado
+├── RechKeeper.Infraestrutura/   # EF Core: DbContext, mapeamentos, migrations, repositórios
+└── RechKeeper.WebApp/           # Controllers, ViewModels, Views, DI
 tests/
-├── NoteKeeper.Dominio.Testes/
-├── NoteKeeper.Aplicacao.Testes/
-└── NoteKeeper.Infraestrutura.Testes/
+├── RechKeeper.Dominio.Testes/
+├── RechKeeper.Aplicacao.Testes/
+└── RechKeeper.Infraestrutura.Testes/
 ```
 
 ## Migrations
 
 ```bash
-dotnet ef migrations add NomeDaMigration --project src/NoteKeeper.Infraestrutura --startup-project src/NoteKeeper.WebApp --output-dir Orm/Migrations
-dotnet ef database update --project src/NoteKeeper.Infraestrutura --startup-project src/NoteKeeper.WebApp
+dotnet ef migrations add NomeDaMigration --project src/RechKeeper.Infraestrutura --startup-project src/RechKeeper.WebApp --output-dir Orm/Migrations
+dotnet ef database update --project src/RechKeeper.Infraestrutura --startup-project src/RechKeeper.WebApp
 ```
 
 ## Fluxo de trabalho

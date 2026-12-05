@@ -1,0 +1,83 @@
+@model FormularioNotaViewModel
+
+@*
+    Edição da nota em modal (RF06), aberta pelo cartão sem sair do mural. É carregada pelo site.js
+    (GET /notas/editar/{id} com X-Requested-With: fetch) e enviada em segundo plano; com erro de
+    validação, o servidor devolve este mesmo trecho com as mensagens. A nota aparece ampliada, na
+    própria cor: título e descrição sem moldura, a lista e, embaixo, prioridade, cor e as ações.
+    Sem JavaScript, o cartão leva à página de edição (Editar.cshtml).
+*@
+@{
+    ViewData["Compacta"] = true;
+    ViewData["PrefixoId"] = "modal";
+    // Nota sem lista: o editor fica escondido até "Adicionar lista", em vez de mostrar uma linha vazia.
+    bool temLista = Model.Itens.Any(i => !string.IsNullOrWhiteSpace(i.Texto));
+}
+
+<form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="modal-folha @Model.Cor.Classe()"
+      data-cor-alvo data-formulario-modal novalidate>
+    <input type="hidden" asp-for="UrlRetorno" />
+
+    <h2 id="modal-nota-rotulo" class="visually-hidden">Editar nota</h2>
+
+    <div class="modal-corpo">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <label for="modal-titulo" class="visually-hidden">Título</label>
+        <input id="modal-titulo" name="Titulo" value="@Model.Titulo" class="modal-titulo" placeholder="Título"
+               maxlength="@Nota.TamanhoMaximoTitulo" autocomplete="off" />
+        <span asp-validation-for="Titulo" class="text-danger"></span>
+
+        <label for="modal-descricao" class="visually-hidden">Descrição</label>
+        <textarea id="modal-descricao" name="Descricao" class="modal-descricao" rows="1" placeholder="Descrição"
+                  maxlength="@Nota.TamanhoMaximoDescricao">@Model.Descricao</textarea>
+        <span asp-validation-for="Descricao" class="text-danger"></span>
+
+        <div class="modal-lista" data-lista-modal hidden="@(!temLista)">
+            <partial name="_EditorLista" model="Model.Itens" />
+        </div>
+
+        <fieldset class="modal-categorias">
+            <legend class="visually-hidden">Categorias</legend>
+            <partial name="_EscolhaCategorias"
+                     model='new EscolhaCategoriasViewModel(Model.CategoriasDisponiveis, Model.CategoriaIds, "modal")' />
+        </fieldset>
+    </div>
+
+    <div class="modal-opcoes">
+        <partial name="_EscolhaPrioridade" model="Model.Prioridade" />
+
+        @if (!temLista)
+        {
+            <button type="button" class="btn btn-icone" data-adicionar-lista title="Adicionar lista" aria-label="Adicionar lista">
+                <i class="bi bi-check2-square"></i>
+            </button>
+        }
+
+        <details class="menu-cor" data-menu-cor>
+            <summary class="btn btn-icone" title="Cor da nota" aria-label="Cor da nota">
+                <i class="bi bi-palette"></i>
+            </summary>
+            <div class="paleta">
+                <partial name="_EscolhaCor" model="Model.Cor" />
+            </div>
+        </details>
+
+        <a class="btn btn-icone btn-excluir-modal" asp-action="Excluir" asp-route-id="@Model.Id"
+           title="Excluir nota" aria-label="Excluir nota" data-excluir="Nota excluída." data-id="@Model.Id">
+            <i class="bi bi-trash3"></i>
+        </a>
+    </div>
+
+    <div class="modal-acoes" data-acoes-modal>
+        <span class="modal-dica d-none d-sm-inline">Ctrl+Enter salva</span>
+        <button type="button" class="btn btn-quieto ms-auto" data-fechar-modal>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+    </div>
+
+    <div class="modal-acoes modal-descartar" data-descartar-modal hidden>
+        <p class="modal-pergunta" role="alert">Descartar as alterações?</p>
+        <button type="button" class="btn btn-quieto ms-auto" data-continuar-modal>Continuar editando</button>
+        <button type="button" class="btn btn-perigo-texto" data-descartar-confirmar>Descartar</button>
+    </div>
+</form>

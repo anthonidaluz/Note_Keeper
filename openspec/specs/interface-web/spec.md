@@ -19,11 +19,11 @@ A interface SHALL usar tema escuro: fundo cinza escuro, cartões e superfícies 
 - **THEN** a tipografia é exibida corretamente a partir dos arquivos servidos pela própria aplicação
 
 ### Requirement: Header numa linha só
-Todas as páginas SHALL exibir no topo um header numa única linha horizontal, centralizada, com a marca "RechKeeper", e as seções Notas, Categorias e Arquivadas (a atual destacada). As seções MUST seguir o mesmo formato, com cantos quase retos como a caixa "Criar uma nota…", a mesma altura e borda, e o selecionado destacado em roxo. Os nomes das seções MUST continuar visíveis até a largura de celular. A interface MUST NOT ter barra lateral nem campo de busca.
+Todas as páginas SHALL exibir no topo um header numa única linha horizontal, centralizada, com a marca "RechKeeper", e as seções Notas, Categorias e Arquivadas (a atual destacada). As seções MUST seguir o mesmo formato, como abas sem moldura, com cantos quase retos como a caixa "Criar uma nota…" e a mesma altura, e só a selecionada preenchida em roxo. A linha do header e a do rodapé MUST ir de uma borda à outra da janela. Os nomes das seções MUST continuar visíveis até a largura de celular. A interface MUST NOT ter barra lateral nem campo de busca.
 
 #### Scenario: Header centralizado e uniforme
 - **WHEN** o usuário abre qualquer página numa tela larga
-- **THEN** a marca e as seções aparecem centralizadas, as seções como botões de cantos quase retos, do mesmo tamanho
+- **THEN** a marca e as seções aparecem centralizadas, as seções como abas sem moldura do mesmo tamanho, só a atual preenchida
 
 #### Scenario: Navegar pelo header
 - **WHEN** o usuário clica em "Categorias" no header
@@ -38,18 +38,22 @@ Todas as páginas SHALL exibir no topo um header numa única linha horizontal, c
 - **THEN** Notas, Categorias e Arquivadas aparecem como ícones com rótulo acessível e nada rola na horizontal
 
 ### Requirement: Caixa de criação central no mural
-A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "Criar uma nota…", que mostra só o título enquanto fechada e se abre ao clicar ou focar, revelando descrição e prioridade por cor. Com JavaScript, a caixa MUST já aparecer fechada ao carregar a página, sem se abrir e recolher. Clicar na prioridade com a caixa ainda vazia MUST NOT fechá-la. Sem JavaScript, a caixa MUST ficar sempre aberta. A nota MUST poder ser salva só com título ou só com descrição, sem aviso de sucesso.
+A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "Criar uma nota…", que mostra só o título enquanto fechada e se abre ao clicar ou focar, revelando descrição e prioridade por cor. Com JavaScript, a caixa MUST já aparecer fechada ao carregar a página, sem se abrir e recolher. Clicar na prioridade com a caixa ainda vazia MUST NOT fechá-la. Sem JavaScript, a caixa MUST ficar sempre aberta. A nota MUST poder ser salva só com título ou só com descrição, sem aviso de sucesso. A tecla N, fora de um campo e sem modal aberto, MUST levar o cursor para a caixa. A descrição MUST crescer com o texto, sem alça de redimensionar, e a dica de teclado MUST ficar alinhada aos campos.
 
 #### Scenario: Abrir a caixa
 - **WHEN** o usuário clica em "Criar uma nota…"
-- **THEN** a caixa se expande mostrando descrição, prioridade e os botões "Fechar" e "Salvar nota"
+- **THEN** a caixa se expande mostrando descrição, prioridade e os botões "Cancelar" e "Criar nota"
+
+#### Scenario: Atalho de teclado
+- **WHEN** o usuário aperta N com o foco fora de qualquer campo
+- **THEN** o cursor vai para "Criar uma nota…" e a caixa se abre
 
 #### Scenario: Carregar sem piscar
 - **WHEN** a página de notas carrega
 - **THEN** a caixa aparece fechada desde o primeiro quadro
 
 #### Scenario: Salvar pela caixa
-- **WHEN** o usuário preenche o título e pressiona Enter ou clica em "Salvar nota"
+- **WHEN** o usuário preenche o título e pressiona Enter ou clica em "Criar nota"
 - **THEN** a nota é criada e aparece no mural de cartões, sem aviso
 
 #### Scenario: Salvar só com descrição
@@ -57,7 +61,7 @@ A página de notas ativas SHALL exibir no topo do mural, centralizada, a caixa "
 - **THEN** a nota é criada e o cartão mostra o início da descrição no lugar do título
 
 #### Scenario: Fechar a caixa
-- **WHEN** o usuário pressiona Esc ou clica em "Fechar"
+- **WHEN** o usuário pressiona Esc com a caixa vazia ou clica em "Cancelar"
 - **THEN** a caixa volta ao estado fechado e os campos são limpos
 
 ### Requirement: Mural vazio mostra só a caixa no centro
@@ -68,7 +72,7 @@ Quando não houver notas ativas, a página de notas SHALL exibir somente a caixa
 - **THEN** apenas a caixa "Criar uma nota…" aparece, no centro da área de conteúdo
 
 ### Requirement: Notas exibidas em mural de cartões
-As notas SHALL aparecer em cartões organizados em colunas que se ajustam à largura da tela, com cartões de alturas diferentes encaixados sem lacunas de linha. Cada cartão MUST mostrar prioridade, título (ou o início da descrição, quando não há título), início da descrição, a lista de tarefas (quando houver), data de criação, o alfinete (só nas notas ativas), o ícone de cor e a ação de arquivar ou desarquivar. Com mouse, o ícone de cor e o de arquivar MUST aparecer por cima do canto do cartão ao passar o mouse ou focar, sem reservar espaço vazio embaixo; em telas de toque, ficam sempre à vista.
+As notas SHALL aparecer em cartões organizados em colunas que se ajustam à largura da tela, com cartões de alturas diferentes encaixados sem lacunas de linha. O mural MUST ter só a largura das colunas ocupadas (nunca menos que a caixa de criação) e ficar centralizado, com a linha de categorias, a quantidade e a ordenação alinhadas às bordas dos cartões. As cores de cartão MUST ser tons escuros pouco saturados, de luminosidade parecida, e a marquinha de cada categoria MUST usar a versão viva da cor. Cada cartão MUST mostrar prioridade, título (ou o início da descrição, quando não há título), início da descrição, a lista de tarefas (quando houver), data de criação, o alfinete (só nas notas ativas), o ícone de cor e a ação de arquivar ou desarquivar. Com mouse, o ícone de cor e o de arquivar MUST aparecer por cima do canto do cartão ao passar o mouse ou focar, sem reservar espaço vazio embaixo; em telas de toque, ficam sempre à vista.
 
 #### Scenario: Cartões de tamanhos diferentes
 - **WHEN** o mural tem notas com descrições de tamanhos variados
@@ -117,18 +121,22 @@ Cada cartão SHALL ter um ícone de paleta, ao lado do botão de arquivar, que a
 - **THEN** a paleta fecha sem mudar a cor
 
 ### Requirement: Editor da lista de tarefas
-A caixa "Criar uma nota…" SHALL ter o botão "Nova lista", que abre a caixa já com a lista de tarefas; o formulário de nota SHALL ter o mesmo editor. A última linha MUST ficar sempre vazia ("Item da lista"): escrever nela cria o item e abre outra linha. Enter MUST ir para o próximo item e Backspace num item vazio MUST removê-lo.
+A caixa "Criar uma nota…" SHALL ter o botão "Nova lista", que abre a caixa já com a lista de tarefas; o formulário de nota SHALL ter o mesmo editor. No modal de uma nota sem lista, o editor MUST ficar escondido até o botão "Adicionar lista", que o mostra com o cursor no primeiro item. A última linha MUST ficar sempre vazia ("Item da lista"): escrever nela cria o item e abre outra linha. Enter MUST ir para o próximo item e Backspace num item vazio MUST removê-lo.
 
 #### Scenario: Criar uma lista pela caixa
 - **WHEN** o usuário clica em "Nova lista", digita "Pão", Enter, "Leite" e salva
 - **THEN** o mural mostra um cartão com as caixas "Pão" e "Leite" desmarcadas
 
+#### Scenario: Adicionar lista a uma nota pelo modal
+- **WHEN** o usuário abre no modal uma nota sem lista
+- **THEN** não aparece linha "Item da lista"; ao clicar em "Adicionar lista", o editor aparece com o cursor no primeiro item
+
 ### Requirement: Itens marcáveis no cartão
-No cartão, os itens da lista SHALL aparecer com caixas de seleção, os pendentes primeiro e os concluídos riscados no fim. Marcar a caixa MUST salvar na hora, sem recarregar a página nem abrir a edição. Clicar no texto do item abre a edição, como o resto do cartão.
+No cartão, os itens da lista SHALL aparecer com caixas de seleção, os pendentes primeiro e os concluídos riscados no fim. Marcar a caixa MUST salvar na hora, sem recarregar a página nem abrir a edição. Clicar no texto do item abre a edição, como o resto do cartão. Com ao menos um item marcado, o cartão MUST mostrar o progresso ("1 de 2 concluídos"), atualizado ao marcar.
 
 #### Scenario: Marcar no cartão
 - **WHEN** o usuário marca a caixa de "Pão" no cartão
-- **THEN** o item fica riscado na hora, sem recarregar a página nem abrir a edição
+- **THEN** o item fica riscado na hora e o cartão mostra "1 de 2 concluídos", sem recarregar a página nem abrir a edição
 
 #### Scenario: Lista sem título
 - **WHEN** a nota tem só a lista, sem título nem descrição

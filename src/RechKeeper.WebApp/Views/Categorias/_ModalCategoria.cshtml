@@ -1,0 +1,54 @@
+@model FormularioCategoriaViewModel
+
+@*
+    Edição da categoria em modal (RF02), aberta pelo cartão sem sair do mural; mesmo comportamento do
+    modal da nota (site.js). O cartão ampliado, na própria cor: o nome sem moldura, a quantidade de
+    notas, a escolha de cor e as ações.
+*@
+@{
+    ViewData["PrefixoId"] = "modal";
+    string notas = Model.QuantidadeNotas == 1 ? "1 nota" : $"{Model.QuantidadeNotas} notas";
+}
+
+<form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="modal-folha @Model.Cor.Classe()"
+      data-cor-alvo data-formulario-modal novalidate>
+    <h2 id="modal-nota-rotulo" class="visually-hidden">Editar categoria</h2>
+
+    <div class="modal-corpo">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <label for="modal-titulo" class="visually-hidden">Nome da categoria</label>
+        <input id="modal-titulo" name="Titulo" value="@Model.Titulo" class="modal-titulo" placeholder="Nome da categoria"
+               maxlength="@RechKeeper.Dominio.ModuloCategoria.Categoria.TamanhoMaximoTitulo" autocomplete="off" />
+        <span asp-validation-for="Titulo" class="text-danger"></span>
+
+        <p class="modal-info">
+            @notas nesta categoria.
+            @if (Model.QuantidadeNotas > 0)
+            {
+                <a asp-controller="Notas" asp-action="Index" asp-route-categoria="@Model.Id">Ver notas</a>
+            }
+        </p>
+
+        <fieldset class="modal-cores">
+            <legend class="rotulo">Cor</legend>
+            <partial name="_EscolhaCor" model="Model.Cor" />
+        </fieldset>
+    </div>
+
+    <div class="modal-acoes" data-acoes-modal>
+        <a class="btn btn-icone btn-excluir-modal" asp-action="Excluir" asp-route-id="@Model.Id"
+           title="Excluir categoria" aria-label="Excluir categoria" data-excluir="Categoria excluída. As notas dela continuam." data-id="@Model.Id">
+            <i class="bi bi-trash3"></i>
+        </a>
+        <span class="modal-dica d-none d-sm-inline">Ctrl+Enter salva</span>
+        <button type="button" class="btn btn-quieto ms-auto" data-fechar-modal>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Salvar</button>
+    </div>
+
+    <div class="modal-acoes modal-descartar" data-descartar-modal hidden>
+        <p class="modal-pergunta" role="alert">Descartar as alterações?</p>
+        <button type="button" class="btn btn-quieto ms-auto" data-continuar-modal>Continuar editando</button>
+        <button type="button" class="btn btn-perigo-texto" data-descartar-confirmar>Descartar</button>
+    </div>
+</form>
