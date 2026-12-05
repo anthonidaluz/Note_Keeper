@@ -621,6 +621,19 @@
 
     // Ações no próprio cartão (cor e itens da lista): enviadas em segundo plano, e o cartão muda no lugar,
     // sem recarregar a página nem perder a rolagem. Se o envio falhar, o formulário vai do jeito normal.
+    // "2 de 6 concluídos", embaixo da lista do cartão: some quando nenhum item está marcado.
+    const atualizarProgresso = lista => {
+        const progresso = lista?.parentElement.querySelector('[data-progresso-lista]');
+
+        if (!progresso) {
+            return;
+        }
+
+        const concluidos = lista.querySelectorAll('.item-lista.concluido').length;
+        progresso.textContent = `${concluidos} de ${progresso.dataset.total} concluídos`;
+        progresso.hidden = concluidos === 0;
+    };
+
     const atualizarCartao = {
         fixar: () => atualizarMural(),
         item(formulario) {
@@ -629,6 +642,7 @@
             botao.setAttribute("aria-checked", String(marcado));
             botao.querySelector(".bi").className = `bi ${marcado ? "bi-check-square" : "bi-square"}`;
             formulario.closest(".item-lista").classList.toggle("concluido", marcado);
+            atualizarProgresso(formulario.closest(".lista-cartao"));
         },
         cor(formulario, botao) {
             const alvo = formulario.closest(".cartao");
@@ -1072,4 +1086,50 @@
         campo.addEventListener('input', atualizar);
         atualizar();
     });
+
+    // Atalho N: leva o cursor para "Criar uma nota…" (ou "Criar uma categoria…"), se não estiver digitando
+    // em outro campo nem com um modal aberto.
+    document.addEventListener('keydown', evento => {
+        if (evento.key.toLowerCase() !== 'n' || evento.ctrlKey || evento.metaKey || evento.altKey || evento.repeat) {
+            return;
+        }
+
+        const alvo = evento.target;
+        const digitando = alvo instanceof Element && alvo.closest('input, textarea, select, [contenteditable]');
+        const campo = document.querySelector('[data-captura] .captura-titulo');
+
+        if (digitando || !campo || document.querySelector('dialog[open]')) {
+            return;
+        }
+
+        evento.preventDefault();
+        campo.focus();
+    });
+
+    // Modal da nota sem lista: "Adicionar lista" mostra o editor e leva o cursor ao primeiro item.
+    document.addEventListener('click', evento => {
+        const botao = evento.target.closest?.('[data-adicionar-lista]');
+        const lista = botao?.closest('form')?.querySelector('[data-lista-modal]');
+
+        if (!lista) {
+            return;
+        }
+
+        lista.hidden = false;
+        botao.remove();
+        lista.querySelector('.item-campo')?.focus();
+    });
+
+    // Largura da barra de rolagem, para o modal compensar quando trava a rolagem da página (ver site.css).
+    // É medida antes de cada interação, enquanto nenhum modal está aberto.
+    const medirBarraRolagem = () => {
+        if (!document.querySelector('dialog[open]')) {
+            const largura = window.innerWidth - document.documentElement.clientWidth;
+            document.documentElement.style.setProperty('--barra-rolagem', `${largura}px`);
+        }
+    };
+
+    ['pointerdown', 'keydown'].forEach(tipo => document.addEventListener(tipo, medirBarraRolagem, true));
+    window.addEventListener('resize', medirBarraRolagem);
+    medirBarraRolagem();
 })();

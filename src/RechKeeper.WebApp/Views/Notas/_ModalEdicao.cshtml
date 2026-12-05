@@ -10,6 +10,8 @@
 @{
     ViewData["Compacta"] = true;
     ViewData["PrefixoId"] = "modal";
+    // Nota sem lista: o editor fica escondido até "Adicionar lista", em vez de mostrar uma linha vazia.
+    bool temLista = Model.Itens.Any(i => !string.IsNullOrWhiteSpace(i.Texto));
 }
 
 <form asp-action="Editar" asp-route-id="@Model.Id" method="post" class="modal-folha @Model.Cor.Classe()"
@@ -31,7 +33,7 @@
                   maxlength="@Nota.TamanhoMaximoDescricao">@Model.Descricao</textarea>
         <span asp-validation-for="Descricao" class="text-danger"></span>
 
-        <div class="modal-lista">
+        <div class="modal-lista" data-lista-modal hidden="@(!temLista)">
             <partial name="_EditorLista" model="Model.Itens" />
         </div>
 
@@ -44,6 +46,13 @@
 
     <div class="modal-opcoes">
         <partial name="_EscolhaPrioridade" model="Model.Prioridade" />
+
+        @if (!temLista)
+        {
+            <button type="button" class="btn btn-icone" data-adicionar-lista title="Adicionar lista" aria-label="Adicionar lista">
+                <i class="bi bi-check2-square"></i>
+            </button>
+        }
 
         <details class="menu-cor" data-menu-cor>
             <summary class="btn btn-icone" title="Cor da nota" aria-label="Cor da nota">

@@ -15,7 +15,7 @@
         <i class="bi bi-pencil captura-icone" aria-hidden="true"></i>
         <label for="captura-titulo" class="visually-hidden">Título da nota</label>
         <input id="captura-titulo" name="Titulo" class="captura-titulo" placeholder="Criar uma nota…"
-               maxlength="100" autocomplete="off" />
+               maxlength="100" autocomplete="off" aria-keyshortcuts="N" title="Criar uma nota (atalho: N)" />
         <button type="button" class="btn btn-icone" data-nova-lista title="Nova lista" aria-label="Nova lista" hidden>
             <i class="bi bi-check2-square"></i>
         </button>
@@ -45,9 +45,9 @@
             }
 
             <div class="captura-acoes">
-                <span class="captura-dica d-none d-sm-inline">Enter salva, Esc fecha</span>
-                <button type="button" class="btn btn-quieto ms-auto" data-fechar-captura>Fechar</button>
-                <button type="submit" class="btn btn-primary">Salvar nota</button>
+                <span class="captura-dica d-none d-sm-inline">Ctrl+Enter cria a nota</span>
+                <button type="button" class="btn btn-quieto ms-auto" data-fechar-captura>Cancelar</button>
+                <button type="submit" class="btn btn-primary">Criar nota</button>
             </div>
         </div>
     </div>

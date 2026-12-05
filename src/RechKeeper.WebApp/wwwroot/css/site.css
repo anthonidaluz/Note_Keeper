@@ -219,7 +219,7 @@ time {
   gap: 0.5rem;
 }
 
-/* Seções do header: cantos quase retos, na mesma linguagem da caixa "Criar uma nota…". */
+/* Seções do header: abas sem moldura, só a atual preenchida; cantos quase retos, como a caixa de criação. */
 .chip {
   flex: none;
   display: inline-flex;
@@ -235,9 +235,10 @@ time {
   white-space: nowrap;
   text-decoration: none;
   background: transparent;
-  border: 1px solid var(--linha-forte);
+  border: 1px solid transparent;
   border-radius: var(--raio-cartao);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .chip .bi {
@@ -439,7 +440,9 @@ time {
   color: var(--texto);
   background: transparent;
   border: 0;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
+  max-height: 50vh;
 }
 
 .captura-descricao::placeholder {
@@ -458,10 +461,11 @@ time {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.625rem 0.75rem 0.625rem 1.25rem;
+  padding: 0.625rem 0.75rem 0.625rem 3.25rem;
   border-top: 1px solid var(--linha);
 }
 
+/* A dica começa na mesma coluna do texto, alinhada aos campos acima */
 .captura-dica {
   font-size: var(--t-xs);
   color: var(--texto-fraco);
@@ -469,6 +473,7 @@ time {
 
 @media (max-width: 575.98px) {
   .captura-descricao,
+  .captura-acoes,
   .captura-opcoes {
     padding-left: 1.25rem;
   }
@@ -568,6 +573,16 @@ time {
 .quadro.alvenaria {
   grid-auto-rows: 1px;
   row-gap: 0;
+}
+
+/* O mural tem só a largura das colunas que os cartões ocupam (--cartoes vem da view) e fica centralizado,
+   como a caixa de criação: com poucas notas não sobra um vazio à direita, e a linha de categorias, a
+   quantidade e a ordenação ficam alinhadas às bordas dos cartões. Nunca fica mais estreito que a caixa. */
+.mural {
+  --coluna: 15rem;
+  --vao: 0.75rem;
+  max-width: max(37.5rem, calc(var(--cartoes, 99) * (var(--coluna) + var(--vao)) - var(--vao) + 1px));
+  margin-inline: auto;
 }
 
 .cartao {
@@ -673,8 +688,13 @@ time {
     z-index: 1;
     margin: 0;
     padding: 0;
-    background: var(--cor-nota, var(--superficie));
     border-radius: var(--raio-controle);
+  }
+
+  /* O fundo só aparece junto com os botões: parado, o cartão mostra o texto inteiro, sem uma faixa por cima */
+  .cartao:hover .cartao-rodape,
+  .cartao:focus-within .cartao-rodape {
+    background: var(--cor-nota, var(--superficie));
   }
 }
 
@@ -1186,23 +1206,26 @@ fieldset > legend.rotulo {
 }
 
 /* ---------- Cor do cartão (RF15) ----------
-   Tons escuros, para o texto claro do tema continuar legível (AA) sobre qualquer cor. */
-.cor-vermelho { --cor-nota: #5c2b29; }
-.cor-laranja { --cor-nota: #614a19; }
-.cor-amarelo { --cor-nota: #635d19; }
-.cor-verde { --cor-nota: #345920; }
-.cor-turquesa { --cor-nota: #16504b; }
-.cor-azul { --cor-nota: #2d555e; }
-.cor-azulescuro { --cor-nota: #1e3a5f; }
-.cor-roxo { --cor-nota: #42275e; }
-.cor-rosa { --cor-nota: #5b2245; }
-.cor-marrom { --cor-nota: #442f19; }
-.cor-cinza { --cor-nota: #3c3f43; }
+   Tons escuros e pouco saturados, de luminosidade parecida: lado a lado, nenhuma cor grita mais que a
+   outra, e o texto claro continua legível (AA) sobre todas. --cor-ponto é a mesma cor, viva, para a
+   marquinha da categoria, que precisa aparecer sobre fundo escuro. */
+.cor-vermelho { --cor-nota: #4f2b2c; --cor-ponto: #f28b82; }
+.cor-laranja { --cor-nota: #4e3823; --cor-ponto: #f6ae73; }
+.cor-amarelo { --cor-nota: #4b4426; --cor-ponto: #e9cf6b; }
+.cor-verde { --cor-nota: #2e4430; --cor-ponto: #8fd19e; }
+.cor-turquesa { --cor-nota: #1f4441; --cor-ponto: #6fd1c4; }
+.cor-azul { --cor-nota: #24414a; --cor-ponto: #7fc8dc; }
+.cor-azulescuro { --cor-nota: #263650; --cor-ponto: #8ab4f8; }
+.cor-roxo { --cor-nota: #3b2c50; --cor-ponto: #c3a5f5; }
+.cor-rosa { --cor-nota: #4a2a40; --cor-ponto: #f29bc6; }
+.cor-marrom { --cor-nota: #3d3128; --cor-ponto: #c9a283; }
+.cor-cinza { --cor-nota: #37393e; --cor-ponto: #a8adb4; }
 
-/* Sobre uma cor, os tons de texto e linha passam a ser translúcidos, para acompanhar o fundo */
+/* Sobre uma cor, os tons de texto e linha passam a ser translúcidos, para acompanhar o fundo.
+   O texto fraco (datas) fica bem abaixo do suave, para a hierarquia do cartão continuar clara. */
 .com-cor {
   --texto-suave: rgba(255, 255, 255, 0.84);
-  --texto-fraco: rgba(255, 255, 255, 0.76);
+  --texto-fraco: rgba(255, 255, 255, 0.62);
   --linha: rgba(255, 255, 255, 0.14);
 }
 
@@ -1327,6 +1350,14 @@ fieldset > legend.rotulo {
   font-size: var(--t-sm);
   line-height: 1.45;
   list-style: none;
+}
+
+/* "2 de 6 concluídos": discreto, logo abaixo dos itens */
+.lista-progresso {
+  margin: 0.375rem 0 0;
+  font-size: 0.75rem;
+  color: var(--texto-fraco);
+  font-variant-numeric: tabular-nums;
 }
 
 .item-lista {
@@ -1494,13 +1525,13 @@ fieldset > legend.rotulo {
    A nota aberta por cima do mural, ampliada e na própria cor: título e descrição sem moldura, como na
    caixa de criação, e embaixo a prioridade, a cor, excluir e salvar. Fica no alto da tela (não no meio),
    para não pular quando o texto cresce. */
-html {
-  scrollbar-gutter: stable;
-}
-
+/* Com o modal aberto a página não rola; a largura da barra de rolagem (medida pelo site.js) vira margem,
+   para o conteúdo não pular. Sem reservar a faixa da barra o tempo todo, as linhas do header e do rodapé
+   vão de uma borda à outra. */
 html:has(.modal-nota[open]),
 html:has(.modal-imagem[open]) {
   overflow: hidden;
+  padding-right: var(--barra-rolagem, 0px);
 }
 
 .modal-nota {
@@ -1753,15 +1784,16 @@ html:has(.modal-imagem[open]) {
   line-height: 1.3;
   color: var(--texto-suave);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--linha);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid transparent;
   border-radius: 6px;
   overflow-wrap: anywhere;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 a.etiqueta:hover {
   color: var(--texto);
-  border-color: var(--linha-forte);
+  background: rgba(255, 255, 255, 0.13);
 }
 
 a.etiqueta:focus-visible {
@@ -1769,13 +1801,12 @@ a.etiqueta:focus-visible {
   outline-offset: 2px;
 }
 
-/* Quadradinho na cor da categoria: diferente da bolinha redonda da prioridade */
+/* Quadradinho na cor viva da categoria: diferente da bolinha redonda da prioridade */
 .etiqueta-cor {
   flex: none;
-  width: 0.625rem;
-  height: 0.625rem;
-  background: var(--cor-nota, var(--superficie-forte));
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--cor-ponto, var(--texto-fraco));
   border-radius: 2px;
 }
 
@@ -1905,6 +1936,15 @@ a.etiqueta:focus-visible {
   scrollbar-width: none;
 }
 
+/* No celular a linha passa da tela: a borda direita esmaece, para mostrar que há mais categorias ao lado */
+@media (max-width: 575.98px) {
+  .filtro-categorias {
+    margin-right: calc(-1 * var(--margem-lateral));
+    padding-right: 2rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+  }
+}
+
 .filtro-opcao {
   display: inline-flex;
   flex: none;
@@ -1915,14 +1955,15 @@ a.etiqueta:focus-visible {
   font-weight: 500;
   color: var(--texto-suave);
   text-decoration: none;
-  border: 1px solid var(--linha);
+  background: var(--superficie);
+  border: 1px solid transparent;
   border-radius: 6px;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .filtro-opcao:hover {
   color: var(--texto);
-  border-color: var(--linha-forte);
+  background: var(--superficie-suave);
 }
 
 .filtro-opcao:focus-visible {
@@ -1953,6 +1994,8 @@ a.etiqueta:focus-visible {
 /* Alfinete do cartão: acima do link que cobre o cartão, no canto do topo */
 .cartao-topo time {
   margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--texto-fraco);
 }
 
 .form-fixar {

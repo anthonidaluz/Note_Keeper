@@ -19,20 +19,23 @@
     // Arrastar os cartões salva a ordem "Personalizada" (RF18); fora dela, o site.js muda para ela.
     string urlReordenar = Url.Action("Reordenar", "Notas")!;
     string personalizada = Model.Ordenacao == OrdenacaoNotas.Personalizada ? "true" : "false";
+    // Quantas colunas o mural precisa: a largura dele acompanha os cartões (ver .mural no site.css).
+    int cartoes = Math.Max(fixadas.Count, outras.Count);
 }
 
 <div class="pagina pagina-quadro @(somenteCriar ? "somente-criar" : "")" data-pagina-quadro>
-    @if (Model.Arquivadas)
-    {
-        <h1 class="titulo-quadro">Arquivadas</h1>
-    }
-    else
+    @if (!Model.Arquivadas)
     {
         <h1 class="visually-hidden">Notas</h1>
         <partial name="_Captura" model="Model" />
     }
 
-    <div class="mural" data-mural>
+    <div class="mural" data-mural style="--cartoes: @cartoes">
+        @if (Model.Arquivadas)
+        {
+            <h1 class="titulo-quadro">Arquivadas</h1>
+        }
+
         @if (!somenteCriar && Model.CategoriasDisponiveis.Count > 0)
         {
             <nav class="filtro-categorias" aria-label="Filtrar por categoria">
