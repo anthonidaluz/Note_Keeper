@@ -1,5 +1,5 @@
 # RechKeeper
-![Uploading chrome_hpXFFh0u6X.gif…]()
+<img width="1920" height="891" alt="chrome_hpXFFh0u6X" src="https://github.com/user-attachments/assets/9673149a-c5d3-4503-88e8-48f1f16736ac" />
 
 Aplicação web para criar e organizar anotações por **prioridade**, no estilo do Google Keep, feita em ASP.NET Core MVC com Clean Architecture.
 
